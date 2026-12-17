@@ -1,0 +1,60 @@
+﻿<Window x:Class="Boo.Views.ModelStoreWindow"
+        xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:Boo.Controls"
+        Title="{loc:T 'BooSight · Models for your PC'}"
+        Icon="/Assets/boo.ico"
+        Width="900" Height="760" MinWidth="720" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+
+    <!-- For those without a subscription: which model runs well on this PC, installed with one click (Ollama). -->
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <DockPanel>
+                <ctl:GhostView x:Name="Guide" DockPanel.Dock="Left" Width="52" Height="58" Mood="Thinking" Margin="0,0,14,0" VerticalAlignment="Top"/>
+                <StackPanel>
+                    <TextBlock Text="{loc:T 'Models for your PC'}" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="{loc:T 'Download once, then chat offline. I’ll help you choose a model that fits your PC.'}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Your machine -->
+            <Border Style="{StaticResource Card}" Margin="0,20,0,0" Padding="18,14">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{loc:T 'Your machine'}" FontWeight="Bold" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                    <ctl:BooLoader x:Name="CatalogLoader" DockPanel.Dock="Left"/>
+                    <TextBlock x:Name="PcText" Style="{StaticResource Dim}" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="{loc:T 'Checking your machine…'}"/>
+                </DockPanel>
+            </Border>
+
+            <DockPanel Margin="0,22,12,12">
+                <Button x:Name="InstalledButton" DockPanel.Dock="Right" Click="Installed_Click" Visibility="Collapsed"/>
+                <TextBlock Text="{loc:T 'What we recommend'}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <UniformGrid x:Name="Picks" Columns="3"/>
+
+            <!-- Where they're downloaded: shown and changed here, without asking -->
+            <TextBlock x:Name="WhereText" TextWrapping="Wrap" FontSize="13" Margin="2,14,0,0" Foreground="{DynamicResource TextDim}"/>
+
+            <DockPanel x:Name="CatalogHeader" Margin="0,24,12,12">
+                <CheckBox x:Name="Compatible" Content="{loc:T 'Fits my PC'}" VerticalAlignment="Center" DockPanel.Dock="Right" Click="Filter_Click"/>
+                <CheckBox x:Name="InstalledOnly" Content="{loc:T 'Installed only'}" VerticalAlignment="Center" DockPanel.Dock="Right" Margin="0,0,16,0" Click="Filter_Click"/>
+                <TextBlock x:Name="CatalogTitle" Text="{loc:T 'All models'}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Margin="0,0,12,14">
+                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{loc:T 'Reset filters'}" Click="Reset_Click"/>
+                <TextBlock DockPanel.Dock="Left" Text="{loc:T 'Model or maker'}" Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBox x:Name="Query" TextChanged="Search_Changed" AutomationProperties.Name="{loc:T 'Model or maker'}"/>
+            </DockPanel>
+            <TextBlock x:Name="NoMatches" Visibility="Collapsed" Text="{loc:T 'No models match these filters.'}" Style="{StaticResource Dim}" Margin="0,10"/>
+            <StackPanel x:Name="AllList" Margin="0,0,12,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

@@ -1,0 +1,37 @@
+# Asks for the contributor agreement (CLA.md) on each person's first pull request.
+# Signatures are stored in signatures/cla.json, on the cla-signatures branch of this repository
+# (not on main: main is protected by a ruleset, and the bot must be able to commit there).
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the CLA
+        if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the CLA and I accept it') || github.event_name == 'pull_request_target'
+        uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: 'signatures/cla.json'
+          path-to-document: 'https://github.com/${{ github.repository }}/blob/main/CLA.md'
+          branch: 'cla-signatures'
+          allowlist: 'dependabot[bot],github-actions[bot]'
+          custom-notsigned-prcomment: |
+            Thanks for your contribution to BooSight! 👻
+            Before we can accept it, we need you to read and accept the [contributor agreement (CLA)](https://github.com/${{ github.repository }}/blob/main/CLA.md). In short: your code becomes part of BooSight (you transfer its rights to the project), your name goes in CONTRIBUTORS.md, and it will always be in the free version of BooSight, also usable in future paid versions.
+            To accept it, write a comment on this pull request with exactly this text:
+          custom-pr-sign-comment: 'I have read the CLA and I accept it'
+          custom-allsigned-prcomment: 'Everyone on this pull request has accepted the CLA. Thanks!'

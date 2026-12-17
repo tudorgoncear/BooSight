@@ -1,0 +1,208 @@
+﻿<Window x:Class="Boo.Views.SettingsWindow"
+        xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:Boo.Controls"
+        Title="{loc:T 'BooSight · Settings'}"
+        Icon="/Assets/boo.ico"
+        Width="980" Height="760" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+
+    <!-- Your preferences: how BooSight looks and how it's used. Everything saves instantly (there's no Save button).
+         What the AI must do (connection, detail, rules) is in «AI rules». -->
+    <Window.Resources>
+        <Style x:Key="Lead" TargetType="TextBlock" BasedOn="{StaticResource Dim}">
+            <Setter Property="Margin" Value="0,6,0,18"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="LineHeight" Value="21"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="ExtraBold"/>
+            <Setter Property="Margin" Value="0,18,0,6"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Dim}">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <Style x:Key="Check" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,12,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Top: bring in what you already had -->
+        <Border DockPanel.Dock="Top" Margin="28,22,28,0" Padding="18,14" CornerRadius="14" Background="{DynamicResource Panel}">
+            <DockPanel>
+                <Button x:Name="ImportButton" DockPanel.Dock="Right" Content="{loc:T 'Import settings'}" Style="{StaticResource AccentButton}"
+                        Click="Import_Click" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock x:Name="ImportTitle" Text="{loc:T 'Coming from another editor?'}" FontWeight="ExtraBold" FontSize="15"/>
+                    <TextBlock x:Name="ImportText" Style="{StaticResource Hint}"
+                               Text="{loc:T 'Brings over the font, tab size, theme, your terminal, your shortcuts and Vim mode. Before applying anything it shows you what it found.'}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TabControl x:Name="Tabs" Margin="28,18,28,20">
+
+            <!-- ───── Appearance ───── -->
+            <TabItem Header="{loc:T 'Appearance'}" Tag="appearance">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel TextElement.Foreground="{DynamicResource Text}" Margin="4,8,16,28">
+                        <TextBlock Text="{loc:T 'Appearance'}" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Lead}" Text="{loc:T 'Changes right away in every window.'}"/>
+                        <ctl:ThemeChooser/>
+
+                        <TextBlock Text="{loc:T 'Language · Idioma'}" Style="{StaticResource Label}" Margin="0,22,0,6"/>
+                        <ComboBox x:Name="LanguageBox" Width="340" HorizontalAlignment="Left"
+                                  AutomationProperties.Name="{loc:T 'BooSight language'}" SelectionChanged="Language_Changed"/>
+                        <TextBlock x:Name="LanguageHint" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="{loc:T 'Applies when you open BooSight again.'}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───── Editor ───── -->
+            <TabItem Header="{loc:T 'Editor'}" Tag="editor">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel TextElement.Foreground="{DynamicResource Text}" Margin="4,8,16,28" MaxWidth="640" HorizontalAlignment="Left">
+                        <TextBlock Text="{loc:T 'Editor'}" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Lead}" Text="{loc:T 'How code looks and how it\'s written. Applies right away in open projects.'}"/>
+
+                        <TextBlock Text="{loc:T 'Font'}" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="FontBox" Width="340" HorizontalAlignment="Left" MaxDropDownHeight="360"
+                                  AutomationProperties.Name="{loc:T 'Editor font'}" SelectionChanged="Font_Changed"/>
+
+                        <TextBlock Text="{loc:T 'Size'}" Style="{StaticResource Label}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="SizeSlider" Width="260" Minimum="9" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                                    ValueChanged="Size_Changed" AutomationProperties.Name="{loc:T 'Font size'}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SizeText" Margin="14,0,0,0" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{loc:T 'Tab size'}" Style="{StaticResource Label}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="TabBox" Width="140" SelectionChanged="Tab_Changed" AutomationProperties.Name="{loc:T 'Tab width'}"/>
+                            <CheckBox x:Name="SpacesCheck" Content="{loc:T 'Tab inserts spaces'}" Margin="18,0,0,0" VerticalAlignment="Center"
+                                      Click="Check_Click" Tag="spaces"/>
+                        </StackPanel>
+
+                        <CheckBox x:Name="WrapCheck" Content="{loc:T 'Word wrap (long lines continue below)   Alt+Z'}" Style="{StaticResource Check}" Click="Check_Click" Tag="wrap"/>
+                        <CheckBox x:Name="WhitespaceCheck" Content="{loc:T 'Show spaces and tabs'}" Style="{StaticResource Check}" Click="Check_Click" Tag="whitespace"/>
+                        <CheckBox x:Name="LinesCheck" Content="{loc:T 'Line numbers'}" Style="{StaticResource Check}" Click="Check_Click" Tag="lines"/>
+                        <CheckBox x:Name="GuidesCheck" Content="{loc:T 'Indent guides (vertical lines at each level, to see what each brace closes)'}"
+                                  Style="{StaticResource Check}" Click="Check_Click" Tag="guides"/>
+                        <CheckBox x:Name="PreviewTabsCheck" Content="{loc:T 'Open files in passing in a preview tab (in italics; opening another file replaces it)'}"
+                                  Style="{StaticResource Check}" Click="Check_Click" Tag="previewtabs"/>
+
+                        <TextBlock Text="{loc:T 'Vim mode'}" Style="{StaticResource Label}"/>
+                        <CheckBox x:Name="VimCheck" Content="{loc:T 'Edit with Vim keys (normal, insert, visual…)'}" Click="Check_Click" Tag="vim"/>
+                        <CheckBox x:Name="VimClipCheck" Content="{loc:T 'Copy and paste with the Windows clipboard'}" Style="{StaticResource Check}" Margin="26,10,0,0"
+                                  Click="Check_Click" Tag="vimclip"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="26,4,0,0"
+                                   Text="{loc:T 'With Ctrl, keys still belong to BooSight (Ctrl+S, Ctrl+K…). The mode shows at the bottom, in the editor bar.'}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───── Terminal ───── -->
+            <TabItem Header="{loc:T 'Terminal'}" Tag="terminal">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel TextElement.Foreground="{DynamicResource Text}" Margin="4,8,16,28" MaxWidth="640" HorizontalAlignment="Left">
+                        <TextBlock Text="{loc:T 'Terminal'}" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Lead}"
+                                   Text="{loc:T 'The one in the bottom bar (Ctrl+`). It opens just as you have it: with your profile, your aliases and your git. The AI\'s doesn\'t change.'}"/>
+                        <StackPanel x:Name="ShellList"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───── Shortcuts ───── -->
+            <TabItem Header="{loc:T 'Shortcuts'}" Tag="shortcuts">
+                <DockPanel TextElement.Foreground="{DynamicResource Text}" Margin="4,24,16,20">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="{loc:T 'Keyboard shortcuts'}" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Lead}"
+                                   Text="{loc:T 'Yours win over BooSight\'s. For everything else there\'s the palette: Ctrl+K.'}"/>
+                        <DockPanel Margin="0,0,0,14">
+                            <Button DockPanel.Dock="Right" Content="{loc:T 'Add'}" Click="AddKey_Click" Margin="10,0,0,0"/>
+                            <Grid DockPanel.Dock="Right" Width="300" Margin="10,0,0,0">
+                                <ComboBox x:Name="KeyCommand" AutomationProperties.Name="{loc:T 'What it does'}"/>
+                                <!-- Nothing chosen: what goes here (otherwise the dropdown shows empty and makes no sense) -->
+                                <TextBlock Text="{loc:T 'Choose what it does…'}" Margin="14,0,40,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                           Foreground="{DynamicResource TextFaint}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=KeyCommand}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <TextBox x:Name="KeyCapture" PreviewKeyDown="KeyCapture_PreviewKeyDown" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                                     AutomationProperties.Name="{loc:T 'Press the shortcut'}" ToolTip="{loc:T 'Click here and press the combination'}"/>
+                        </DockPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="NoKeys" DockPanel.Dock="Top" Style="{StaticResource Hint}" Visibility="Collapsed"
+                               Text="{loc:T 'You don\'t have your own shortcuts yet. Click above, press the combination and choose what it does.'}"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="KeyList"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ───── Notifications and behaviour ───── -->
+            <TabItem Header="{loc:T 'Notifications'}" Tag="notifications">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel TextElement.Foreground="{DynamicResource Text}" Margin="4,8,16,28" MaxWidth="640" HorizontalAlignment="Left">
+                        <TextBlock Text="{loc:T 'Notifications and behaviour'}" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Lead}" Text="{loc:T 'When BooSight interrupts you and what it does on its own.'}"/>
+                        <CheckBox x:Name="NotifyCheck" Content="{loc:T 'Windows notifications'}" Click="Check_Click" Tag="notify"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="26,4,0,0"
+                                   Text="{loc:T 'Only for what needs your decision: a security risk, a permission, the answer to one of your questions or a long task that finishes. Ctrl+Alt+M turns on focus: nothing interrupts you until you turn it off.'}"/>
+                        <CheckBox x:Name="BrowserCheck" Content="{loc:T 'Open the app in the BooSight browser when the AI starts it'}" Style="{StaticResource Check}" Click="Check_Click" Tag="browser"/>
+                        <CheckBox x:Name="TasksCheck" Content="{loc:T 'Let the AI tick off the tasks it finishes'}" Style="{StaticResource Check}" Click="Check_Click" Tag="tasks"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ───── About and privacy ───── -->
+            <TabItem Header="{loc:T 'About'}" Tag="about">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                    <StackPanel TextElement.Foreground="{DynamicResource Text}" Margin="4,8,16,28" MaxWidth="660" HorizontalAlignment="Left">
+                        <TextBlock Text="BooSight" Style="{StaticResource H1}"/>
+                        <TextBlock x:Name="AboutVersion" Style="{StaticResource Lead}"/>
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button x:Name="UpdateButton" Content="{loc:T 'Check for updates'}" Click="CheckUpdates_Click" Margin="0,0,8,8"/>
+                            <Button Content="{loc:T 'Open the data folder'}" Click="OpenData_Click" Margin="0,0,8,8"
+                                    ToolTip="{loc:T 'Settings, explanations, conversations and BooSight\'s log'}"/>
+                            <Button Content="{loc:T 'View the log'}" Click="OpenLog_Click" Margin="0,0,8,8"
+                                    ToolTip="{loc:T 'What BooSight has been doing and any errors: useful if something goes wrong'}"/>
+                            <Button Content="{loc:T 'Licenses'}" Click="OpenLicenses_Click" Margin="0,0,8,8"
+                                    ToolTip="{loc:T 'BooSight\'s license (Apache 2.0) and those of the components it includes'}"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="UpdateStatus" Style="{StaticResource Hint}" Margin="2,0,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="{loc:T 'Privacy: what leaves your PC'}" Style="{StaticResource H1}" FontSize="20" Margin="0,30,0,0"/>
+                        <TextBlock Style="{StaticResource Lead}" Text="{loc:T 'No ads and nothing sold to anyone. This is everything:'}"/>
+                        <StackPanel x:Name="PrivacyList" Margin="0,6,0,0"/>
+                        <WrapPanel Margin="0,14,0,0">
+                            <Button Content="{loc:T 'Full privacy notice'}" Click="OpenPrivacy_Click" Margin="0,0,8,8"
+                                    ToolTip="{loc:T 'What each thing sends, how long it\'s kept and how to ask for it to be deleted (boosight.com)'}"/>
+                            <Button Content="{loc:T 'Terms of use'}" Click="OpenTerms_Click" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

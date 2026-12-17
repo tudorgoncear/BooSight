@@ -1,0 +1,123 @@
+﻿<UserControl x:Class="Boo.Views.GlossaryPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:loc="clr-namespace:Boo.Services" xmlns:ctl="clr-namespace:Boo.Controls"
+ Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontSize="14">
+    <Grid Margin="24,22,20,20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="36*" MinWidth="332" MaxWidth="408"/>
+            <ColumnDefinition Width="18"/>
+            <ColumnDefinition Width="64*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,20">
+            <TextBlock Text="{loc:T 'Your glossary'}" Style="{StaticResource H1}"/>
+            <TextBlock x:Name="Counts" Style="{StaticResource Dim}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <CheckBox x:Name="Learn" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                  Margin="0,0,0,20" Click="Learning_Click" AutomationProperties.Name="{loc:T 'Learning mode'}">
+            <StackPanel MaxWidth="394">
+                <TextBlock Text="{loc:T 'Learning mode'}" FontWeight="Bold"/>
+                <TextBlock Text="{loc:T 'AI explains new concepts and skips those you already know.'}"
+                           TextWrapping="Wrap" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,3,0,0"/>
+            </StackPanel>
+        </CheckBox>
+        <DockPanel Grid.Row="1">
+            <Grid DockPanel.Dock="Top">
+                <TextBox x:Name="Query" Padding="14,9,38,9" TextChanged="Search_Changed" KeyDown="Search_KeyDown"
+                         AutomationProperties.Name="{loc:T 'Search for a concept'}" ToolTip="Ctrl+F"/>
+                <TextBlock Text="{loc:T 'Search concepts or projects…'}" IsHitTestVisible="False"
+                           Foreground="{DynamicResource TextDim}" Margin="15,0,0,0" VerticalAlignment="Center"
+                           Visibility="{Binding Text,ElementName=Query,Converter={StaticResource Hidden}}"/>
+                <Button Style="{StaticResource GhostButton}" Content="×" Padding="9,0" MinWidth="0" HorizontalAlignment="Right"
+                        Click="Clear_Click" AutomationProperties.Name="{loc:T 'Clear search (Esc)'}"
+                        Visibility="{Binding Text,ElementName=Query,Converter={StaticResource Visible}}"/>
+            </Grid>
+            <UniformGrid Rows="1" DockPanel.Dock="Top" Margin="0,10,0,10">
+                <UniformGrid.Resources>
+                    <Style TargetType="RadioButton">
+                        <Setter Property="Foreground" Value="{DynamicResource TextDim}"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Tab" Padding="0,8" Background="Transparent" BorderThickness="0,0,0,2">
+                                        <ContentPresenter HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Tab" Property="Background" Value="{DynamicResource Panel}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                                            <Setter Property="FontWeight" Value="Bold"/>
+                                            <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </UniformGrid.Resources>
+                <RadioButton x:Name="All" Content="{loc:T 'All'}" IsChecked="True" Checked="Filter_Changed"/>
+                <RadioButton x:Name="Learning" Content="{loc:T 'Learning'}" Checked="Filter_Changed"/>
+                <RadioButton x:Name="Known" Content="{loc:T 'I know it'}" Checked="Filter_Changed"/>
+            </UniformGrid>
+            <ListBox x:Name="Terms" Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource NavItem}"
+                     SelectionChanged="Term_Changed" AutomationProperties.Name="{loc:T 'Concepts'}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontWeight="Bold" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                <TextBlock Foreground="{DynamicResource Ok}" Text="{loc:T 'I know it'}" FontSize="12.5" Margin="0,0,10,0"
+                                           Visibility="{Binding Known,Converter={StaticResource Visible}}"/>
+                                <TextBlock Text="{Binding Summary}" FontSize="12.5" Style="{StaticResource Dim}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <Border Grid.Column="2" Grid.Row="1" CornerRadius="22" Background="{DynamicResource Panel}">
+            <Grid>
+                <StackPanel x:Name="Empty" VerticalAlignment="Center" Margin="24" MaxWidth="400">
+                    <ctl:GhostView Width="80" Height="88" Mood="Empty" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="Message" TextAlignment="Center" TextWrapping="Wrap" Margin="0,14"/>
+                    <Button x:Name="Reset" Content="{loc:T 'Clear search and filters'}" HorizontalAlignment="Center" Click="Reset_Click"/>
+                </StackPanel>
+                <ScrollViewer x:Name="Reader" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="26,24,24,24">
+                        <TextBlock x:Name="Heading" Style="{StaticResource H1}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Date" Style="{StaticResource Dim}" Margin="0,5,0,20"/>
+                        <Border BorderBrush="{DynamicResource Accent}" BorderThickness="3,0,0,0" Padding="14,0,0,0">
+                            <TextBlock x:Name="Definition" TextWrapping="Wrap" FontSize="16" LineHeight="24"/>
+                        </Border>
+                        <WrapPanel Margin="0,18,0,28">
+                            <Button x:Name="Toggle" Click="Toggle_Click" Margin="0,0,12,0"/>
+                            <TextBlock x:Name="Hint" Style="{StaticResource Dim}" VerticalAlignment="Center" Text="{loc:T '   Looks like you\'ve mastered it'}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{loc:T 'Related explanations'}" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                        <ItemsControl x:Name="Links">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource GhostButton}" Click="Open_Click" Tag="{Binding Item}" Padding="10,9" Margin="-10,0,0,2"
+                                            HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Foreground="{DynamicResource Text}" FontWeight="Bold"/>
+                                            <TextBlock Style="{StaticResource Dim}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Metadata}"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

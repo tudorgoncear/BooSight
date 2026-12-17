@@ -1,0 +1,68 @@
+﻿<Window x:Class="Boo.Views.AccountWindow"
+        xmlns:ctl="clr-namespace:Boo.Controls"
+        xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{loc:T 'BooSight · Your account'}"
+        Icon="/Assets/boo.ico"
+        Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+
+    <StackPanel Margin="28,22,28,24">
+        <DockPanel>
+            <ctl:GhostView DockPanel.Dock="Left" Width="54" Height="59" Margin="0,0,14,0" Mood="Listening"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{loc:T 'Your account'}" Style="{StaticResource H1}"/>
+                <DockPanel Margin="0,2,0,0" HorizontalAlignment="Left">
+                    <Button x:Name="CopyEmail" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="30" Height="30"
+                            Click="CopyEmail_Click" ToolTip="{loc:T 'Copy email address'}" AutomationProperties.Name="{loc:T 'Copy email address'}">
+                        <Path Data="M5,5 H15 V16 H5 Z M2,12 H1 V1 H11 V2" StrokeThickness="1.5" StrokeLineJoin="Round"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                    <TextBlock x:Name="WhoText" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                </DockPanel>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Opened from something paid that your plan doesn't include -->
+        <Border x:Name="NeedsBox" Background="{DynamicResource Panel2}" CornerRadius="12" Padding="14,10" Margin="0,14,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="NeedsText" TextWrapping="Wrap" FontWeight="SemiBold"/>
+        </Border>
+
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,1" Margin="0,20,0,0" Padding="0,18">
+            <DockPanel>
+                <Button x:Name="PlansButton" DockPanel.Dock="Right" Content="{loc:T 'See the plans'}" Click="Plans_Click"
+                        Margin="18,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="PlanText" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PlanDetail" Style="{StaticResource Dim}" FontSize="13" LineHeight="19" Margin="0,5,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- While you wait to confirm in the browser -->
+        <Border x:Name="CodeBox" Background="{DynamicResource Panel2}" CornerRadius="12" Padding="16,12" Margin="0,14,0,0" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="{loc:T 'Sign in on the page that just opened. The code must be this one:'}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="CodeText" FontFamily="{StaticResource Mono}" FontSize="26" FontWeight="Bold" Margin="0,8,0,0"
+                           Foreground="{DynamicResource AccentText}"/>
+            </StackPanel>
+        </Border>
+
+        <DockPanel>
+            <ctl:BooLoader x:Name="LoginLoader" DockPanel.Dock="Left" Margin="0,12,8,0"/>
+            <TextBlock x:Name="StatusText" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed"/>
+        </DockPanel>
+
+        <DockPanel Margin="0,18,0,0" LastChildFill="False">
+            <Button x:Name="SignOutButton" DockPanel.Dock="Left" Content="{loc:T 'Sign out'}" Style="{StaticResource GhostButton}" Click="SignOut_Click"/>
+            <Button x:Name="DoneButton" DockPanel.Dock="Right" Content="{loc:T 'Close'}" MinWidth="96" Click="Done_Click"/>
+            <Button x:Name="SignInButton" DockPanel.Dock="Right" Content="{loc:T 'Sign in'}" Style="{StaticResource AccentButton}" Click="SignIn_Click" IsDefault="True"/>
+            <Button x:Name="CancelLogin" DockPanel.Dock="Right" Content="{loc:T 'Cancel'}" Click="CancelLogin_Click" Visibility="Collapsed"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

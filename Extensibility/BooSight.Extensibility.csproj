@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The contract between BooSight (open source, Apache 2.0) and its extensions, such as the Pro plan.
+       Deliberately small: whatever isn't here, an extension can't touch. Changing it breaks compiled
+       extensions: bump ContractVersion (Contracts.cs) when you remove or change something. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Boo.Extensibility</RootNamespace>
+    <AssemblyName>BooSight.Extensibility</AssemblyName>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+</Project>

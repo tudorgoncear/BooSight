@@ -1,0 +1,164 @@
+﻿<UserControl x:Class="Boo.Workspace.AgentsView"
+             xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ws="clr-namespace:Boo.Workspace"
+             Background="{DynamicResource CodeBg}"
+             Foreground="{DynamicResource Text}"
+             FontFamily="{StaticResource UiFont}"
+             FontSize="13">
+    <!-- «Agents» tab in the terminal panel: who's working, what each one does, how they pass work around and what it costs.
+         DataContext = AgentMonitor. -->
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="14,8,14,8">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding TokensText}" Foreground="{DynamicResource TextDim}" FontSize="12.5"
+                       VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"
+                       ToolTip="{Binding TokensTip}"/>
+            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding TurnLabel, Mode=OneWay}" FontWeight="Bold"/><Run Text="   "/><Run
+                     Text="{Binding SummaryText, Mode=OneWay}" Foreground="{DynamicResource TextDim}"/>
+            </TextBlock>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" MinWidth="260"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Agent cards -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,0,8,10">
+                <ItemsControl ItemsSource="{Binding Agents}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type ws:AgentRun}">
+                            <Border Background="{DynamicResource Panel2}" CornerRadius="12" Padding="11,9" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ElapsedText}" FontSize="12" Foreground="{DynamicResource TextDim}"
+                                                   VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                        <Ellipse Width="9" Height="9" Fill="{Binding Color}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="13.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                   ToolTip="{Binding Name}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding CurrentAction}" FontSize="12.5" Foreground="{DynamicResource Text}" Margin="17,4,0,0"
+                                               TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Margin="17,4,0,0" FontSize="11.5" Foreground="{DynamicResource TextFaint}" TextTrimming="CharacterEllipsis"
+                                               Typography.NumeralAlignment="Tabular">
+                                        <Run x:Name="status" Text="{Binding StatusText, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/><Run
+                                             Text="  ·  "/><Run Text="{Binding ActionsText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding TokensText, Mode=OneWay}"/>
+                                    </TextBlock>
+                                    <ToggleButton IsChecked="{Binding IsExpanded}" Cursor="Hand" HorizontalAlignment="Left" Margin="17,6,0,0" AutomationProperties.Name="{loc:T 'See task, report and steps'}">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <TextBlock x:Name="t" Text="{loc:T 'See task, report and steps'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="t" Property="Text" Value="{loc:T 'Hide details'}"/></Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="TextDecorations" Value="Underline"/></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <StackPanel Margin="17,8,0,2" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                                        <TextBlock Text="{Binding PromptFrom}" Style="{StaticResource Caption}" FontSize="11.5"/>
+                                        <TextBox Style="{StaticResource ReadText}" Text="{Binding Prompt, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
+                                                 MaxHeight="150" VerticalScrollBarVisibility="Auto" Margin="0,3,0,8"/>
+                                        <StackPanel Visibility="{Binding HasReport, Converter={StaticResource Visible}}">
+                                            <TextBlock Text="{loc:T 'Report it returned'}" Style="{StaticResource Caption}" FontSize="11.5"/>
+                                            <TextBox Style="{StaticResource ReadText}" Text="{Binding Report, Mode=OneWay}" FontSize="12.5" TextWrapping="Wrap"
+                                                     MaxHeight="200" VerticalScrollBarVisibility="Auto" Margin="0,3,0,8"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{loc:T 'Steps'}" Style="{StaticResource Caption}" FontSize="11.5"/>
+                                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,3,0,0">
+                                            <ItemsControl ItemsSource="{Binding Steps}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type ws:AgentStep}">
+                                                        <DockPanel Margin="0,1">
+                                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Width="58" FontSize="11" FontFamily="{StaticResource Mono}"
+                                                                       Foreground="{DynamicResource TextFaint}"/>
+                                                            <TextBlock x:Name="st" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}"/>
+                                                        </DockPanel>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsText}" Value="True">
+                                                                <Setter TargetName="st" Property="Foreground" Value="{DynamicResource Text}"/>
+                                                                <Setter TargetName="st" Property="FontStyle" Value="Italic"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                                                <Setter TargetName="st" Property="Foreground" Value="{DynamicResource Err}"/>
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Status}" Value="done">
+                                    <Setter TargetName="status" Property="Foreground" Value="{DynamicResource Ok}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="failed">
+                                    <Setter TargetName="status" Property="Foreground" Value="{DynamicResource Err}"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Border Grid.Column="1" Width="1" Background="{DynamicResource Line}" Margin="0,0,0,10"/>
+
+            <!-- Real-time communication: tasks, reports and what each one does, in order -->
+            <DockPanel Grid.Column="2" Margin="14,0,10,8">
+                <TextBlock DockPanel.Dock="Top" Text="{loc:T 'Real-time communication'}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,0,0,6"
+                           Visibility="{Binding Feed.Count, Converter={StaticResource Hidden}}"
+                           Text="{loc:T 'When the AI works, you\'ll see every step here: the task it gets, what it reads, searches or runs, the subagents it starts (→) and the reports they send back.'}"/>
+                <ListBox x:Name="FeedList" ItemsSource="{Binding Feed}" Style="{StaticResource PlainList}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="{loc:T 'Communication between agents'}">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type ws:AgentFeedItem}">
+                            <Border x:Name="row" Padding="6,3" CornerRadius="6" Background="Transparent">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Width="62" FontSize="11" FontFamily="{StaticResource Mono}"
+                                               Foreground="{DynamicResource TextFaint}" Margin="0,1,0,0"/>
+                                    <TextBlock x:Name="line" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextDim}">
+                                        <Run Text="{Binding From, Mode=OneWay}" Foreground="{Binding FromColor, Mode=OneWay}" FontWeight="Bold"/><Run
+                                             Text="{Binding Arrow, Mode=OneWay}" Foreground="{DynamicResource TextFaint}"/><Run
+                                             Text="{Binding ToName, Mode=OneWay}" Foreground="{Binding ToColor, Mode=OneWay}" FontWeight="Bold"/><Run
+                                             Text="   "/><Run x:Name="msg" Text="{Binding Text, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </DockPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsHandoff}" Value="True">
+                                    <Setter TargetName="row" Property="Background" Value="{DynamicResource Panel2}"/>
+                                    <Setter TargetName="msg" Property="Foreground" Value="{DynamicResource Text}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsText}" Value="True">
+                                    <Setter TargetName="msg" Property="Foreground" Value="{DynamicResource Text}"/>
+                                    <Setter TargetName="msg" Property="FontStyle" Value="Italic"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter TargetName="msg" Property="Foreground" Value="{DynamicResource Err}"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

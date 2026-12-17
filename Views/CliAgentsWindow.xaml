@@ -1,0 +1,171 @@
+﻿<Window x:Class="Boo.Views.CliAgentsWindow"
+        xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:Boo.Controls"
+        Title="{loc:T 'BooSight · Terminal agents'}"
+        Icon="/Assets/boo.ico"
+        Width="940" Height="680" MinWidth="760" MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+    <Window.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Margin" Value="2,16,0,6"/>
+        </Style>
+        <Style x:Key="FieldHint" TargetType="TextBlock" BasedOn="{StaticResource Dim}">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Margin" Value="2,6,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Rail}" Padding="24,14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="{loc:T 'Cancel'}" IsCancel="True" Margin="0,0,8,0" Click="Cancel_Click"/>
+                    <Button Content="{loc:T 'Save'}" Style="{StaticResource AccentButton}" Click="Save_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="Status" Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"
+                           Text="{loc:T 'Installed agents show up on their own in the AI picker. Here you can add others or adjust their settings.'}"/>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- List and templates -->
+            <DockPanel Background="{DynamicResource Rail}">
+                <Button DockPanel.Dock="Top" Content="{loc:T 'Agents on your PC'}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                        Margin="14,18,16,0" Click="ShowKnown_Click" ToolTip="{loc:T 'Install agents and sign in'}"/>
+                <TextBlock DockPanel.Dock="Top" Text="{loc:T 'Your agents'}" Style="{StaticResource H2}" Margin="22,14,16,12"/>
+                <TextBlock x:Name="ListEmpty" DockPanel.Dock="Top" Margin="22,0,18,0" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}" FontSize="13"
+                           Text="{loc:T 'You haven\'t added any yet. The ones in “Agents on your PC” already work on their own; the ones you add below appear here.'}"/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="22,10,16,20">
+                    <TextBlock Text="{loc:T 'Add'}" Style="{StaticResource Caption}" Margin="2,0,0,10"/>
+                    <WrapPanel x:Name="Presets"/>
+                </StackPanel>
+                <ListBox x:Name="List" Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource NavItem}" Margin="14,0,12,0"
+                         SelectionChanged="List_SelectionChanged" AutomationProperties.Name="{loc:T 'Your agents'}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding Command}" Foreground="{DynamicResource TextDim}" FontSize="12.5" FontWeight="Normal"
+                                           FontFamily="{StaticResource Mono}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- With no agent selected: the agents on your PC, with install and sign in -->
+            <ScrollViewer x:Name="FormEmpty" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="28,22,28,22">
+                    <DockPanel>
+                        <ctl:GhostView DockPanel.Dock="Left" Width="56" Height="62" Mood="Empty" Margin="0,0,14,0" VerticalAlignment="Top"/>
+                        <StackPanel>
+                            <TextBlock Text="{loc:T 'Agents on your PC'}" Style="{StaticResource H2}"/>
+                            <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="{loc:T 'Install an agent and sign in with your account from here. You don\'t need any editor or anything else: BooSight opens the official installer in a window so you can see what it does.'}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ItemsControl x:Name="Known" Margin="0,18,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,10">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="{Binding InstallLabel}" Margin="8,0,0,0" Click="Install_Click" Tag="{Binding}"
+                                                    Visibility="{Binding CanInstall, Converter={StaticResource Visible}}" ToolTip="{Binding InstallTooltip}"/>
+                                            <Button Content="{loc:T 'Sign in'}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" Click="Login_Click" Tag="{Binding}"
+                                                    Visibility="{Binding ShowLogin, Converter={StaticResource Visible}}"/>
+                                            <Button Content="{loc:T 'Switch account'}" Margin="8,0,0,0" Click="Login_Click" Tag="{Binding}"
+                                                    Visibility="{Binding CanRelogin, Converter={StaticResource Visible}}"
+                                                    ToolTip="{loc:T 'You\'re already signed in. Use this only if you want to sign in with another account.'}"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock>
+                                                <Run Text="{Binding Agent.Name, Mode=OneWay}" FontWeight="Bold"/>
+                                                <Run Text="{Binding Agent.Vendor, Mode=OneWay}" Foreground="{DynamicResource TextDim}" FontSize="12.5"/>
+                                            </TextBlock>
+                                            <TextBlock x:Name="status" Text="{Binding StatusText}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                       Foreground="{DynamicResource TextDim}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Kind}" Value="Ok">
+                                        <Setter TargetName="status" Property="Foreground" Value="{DynamicResource Ok}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="Warn">
+                                        <Setter TargetName="status" Property="Foreground" Value="{DynamicResource AccentText}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0" FontSize="12.5"
+                               Text="{loc:T 'Another terminal agent? Use a template from “Add” or “Other”. Prefer OpenAI models (GPT) with an API key, without an agent? That\'s in “APIs…”.'}"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Formulario -->
+            <ScrollViewer x:Name="FormScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <Border x:Name="Form" Style="{StaticResource Card}" Margin="28,22,28,22" Padding="24,10,24,22" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="{loc:T 'Name'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="NameBox" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Name'}"/>
+
+                        <TextBlock Text="{loc:T 'Command'}" Style="{StaticResource FieldLabel}"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{loc:T 'Test'}" Margin="8,0,0,0" Click="Test_Click"
+                                    ToolTip="{loc:T 'Runs the command with --version to check that it\'s installed'}"/>
+                            <TextBox x:Name="CommandBox" FontFamily="{StaticResource Mono}" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Command'}"/>
+                        </DockPanel>
+                        <TextBlock x:Name="CommandHint" Style="{StaticResource FieldHint}"/>
+
+                        <TextBlock Text="{loc:T 'Arguments'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ArgsBox" FontFamily="{StaticResource Mono}" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Arguments'}"/>
+                        <TextBlock Style="{StaticResource FieldHint}">
+                            <Run Text="{}{prompt}" FontFamily="{StaticResource Mono}"/><Run Text="{loc:T ' the message as an argument · '}"/>
+                            <Run Text="{}{promptfile}" FontFamily="{StaticResource Mono}"/><Run Text="{loc:T ' a file with the message · '}"/>
+                            <Run Text="{}{modo}" FontFamily="{StaticResource Mono}"/><Run Text="{loc:T ' the arguments of the chosen permission. Without \{prompt\} or \{promptfile\}, the message goes through standard input.'}"/>
+                        </TextBlock>
+
+                        <TextBlock Text="{loc:T 'Model parameter'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ModelFlagBox" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Model parameter'}"/>
+                        <TextBlock Style="{StaticResource FieldHint}" Text="{loc:T 'For example, --model or -m. Leave it empty to hide the selector.'}"/>
+                        <TextBlock Text="{loc:T 'Available models'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ModelsBox" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Available models'}"/>
+                        <TextBlock Style="{StaticResource FieldHint}" Text="{loc:T 'Comma-separated identifiers. You can also add them from the chat.'}"/>
+
+                        <TextBlock Text="{loc:T 'Arguments for “Edit”'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="EditBox" FontFamily="{StaticResource Mono}" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Arguments for Edit'}"/>
+
+                        <TextBlock Text="{loc:T 'Arguments for “Read-only”'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="ReadOnlyBox" FontFamily="{StaticResource Mono}" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Arguments for Read-only'}"/>
+
+                        <TextBlock Text="{loc:T 'Arguments for “Everything”'}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FullBox" FontFamily="{StaticResource Mono}" TextChanged="Field_Changed" AutomationProperties.Name="{loc:T 'Arguments for Everything'}"/>
+                        <TextBlock Style="{StaticResource FieldHint}"
+                                   Text="{loc:T 'Templates are a starting point: these CLIs change their options between versions. If something fails, compare with the command\'s own help (--help).'}"/>
+
+                        <TextBlock x:Name="TestOutput" FontFamily="{StaticResource Mono}" FontSize="12.5" TextWrapping="Wrap" Margin="2,14,0,0" Visibility="Collapsed"/>
+
+                        <Button Content="{loc:T 'Remove this agent'}" Style="{StaticResource DangerGhostButton}" HorizontalAlignment="Left" Margin="-10,18,0,0"
+                                Click="Remove_Click"/>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

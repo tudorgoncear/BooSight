@@ -1,0 +1,701 @@
+﻿<Window x:Class="Boo.MainWindow"
+        xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:Boo.Controls"
+        xmlns:views="clr-namespace:Boo.Views"
+        Title="{Binding WindowTitle}"
+        Icon="/Assets/boo.ico"
+        Width="1440" Height="880" MinWidth="1100" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+
+    <Window.Resources>
+        <!-- Row of the "Latest in…" summary: above the reading sheet, one surface step up -->
+        <Style x:Key="RowItem" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInset}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="b" Background="{DynamicResource Panel2}" CornerRadius="16" Padding="16,13">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Panel3}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Layer pill: the card's only bright colour. With no layer given nothing is painted. -->
+        <DataTemplate x:Key="LayerPill">
+            <Border x:Name="pill" CornerRadius="11" Padding="9,3,10,3" Margin="0,0,8,0" VerticalAlignment="Center"
+                    Background="{Binding Layer, Converter={StaticResource LayerBrush}, ConverterParameter=bg}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{Binding Layer, Converter={StaticResource LayerBrush}}"/>
+                    <TextBlock Text="{Binding Layer, Converter={StaticResource LayerLabel}}" Margin="6,0,0,0" FontSize="12" FontWeight="ExtraBold"
+                               Foreground="{Binding Layer, Converter={StaticResource LayerBrush}}"/>
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Layer}" Value="sin-indicar">
+                    <Setter TargetName="pill" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <!-- Category: neutral (outline, no colour), so it doesn't compete with the layer -->
+        <DataTemplate x:Key="CategoryTag">
+            <Border CornerRadius="11" Padding="8,2,10,2" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1.5" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{Binding Category, Converter={StaticResource CategoryBrush}}"/>
+                    <TextBlock Text="{Binding Category, Converter={StaticResource CategoryLabel}}" Margin="6,0,0,0" FontSize="12" FontWeight="Bold"
+                               Foreground="{DynamicResource TextDim}"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- Outer layer: the window and, on top, the speech bubble (outside the layout: it doesn't move anything when it appears) -->
+    <Grid>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="264"/>
+            <ColumnDefinition Width="37*" MinWidth="380" MaxWidth="430"/>
+            <ColumnDefinition Width="63*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ───── Rail: the ghost, the server status and the projects ───── -->
+        <Border Grid.RowSpan="2" Background="{DynamicResource Rail}">
+            <DockPanel Margin="18,18,14,16">
+                <Grid DockPanel.Dock="Top">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ctl:GhostView x:Name="HeaderGhost" Width="54" Height="59" Mood="Idle" AutomationProperties.Name="{loc:T 'BooSight'}"/>
+                    <StackPanel Grid.Column="1" Margin="12,2,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:T 'BooSight'}" FontFamily="{StaticResource Display}" FontSize="32" FontWeight="SemiBold" LineHeight="32"
+                                   LineStackingStrategy="BlockLineHeight"/>
+                        <TextBlock Text="{loc:T 'why your AI does what it does'}" Foreground="{DynamicResource TextDim}" FontSize="12.5" Margin="1,3,0,0" TextWrapping="Wrap"/>
+                        <!-- The stage and version, always visible: an outlined status tag, not a button -->
+                        <Border HorizontalAlignment="Left" Margin="0,7,0,0" Padding="8,2,8,3" CornerRadius="9" BorderThickness="1.5"
+                                BorderBrush="{DynamicResource AccentLine}" ToolTip="{loc:T 'An early version: things will change and some may break. Tell us with “Problem or idea”.'}">
+                            <TextBlock Text="{x:Static loc:NewsFeed.Label}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Home (start screen) or Explanations -->
+                <StackPanel DockPanel.Dock="Top" Margin="0,18,0,0">
+                    <StackPanel.Resources>
+                        <Style x:Key="RailNav" TargetType="Button">
+                            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInset}"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Margin" Value="0,0,0,4"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" CornerRadius="12" Padding="12,9" Background="Transparent">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Viewbox Width="17" Height="17" Margin="0,0,11,0" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                                                    <Path x:Name="ico" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" StrokeThickness="2" StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round" StrokeLineJoin="Round" Stroke="{DynamicResource TextDim}"/>
+                                                </Canvas></Viewbox>
+                                                <ContentPresenter x:Name="c" VerticalAlignment="Center" TextElement.FontWeight="Bold"
+                                                                  TextElement.Foreground="{DynamicResource TextDim}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource HoverWash}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <!-- «Disabled» = it's the section you're in -->
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Panel}"/>
+                                                <Setter TargetName="ico" Property="Stroke" Value="{DynamicResource AccentText}"/>
+                                                <Setter TargetName="c" Property="TextElement.Foreground" Value="{DynamicResource Text}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </StackPanel.Resources>
+                    <!-- lucide: house -->
+                    <Button Content="{loc:T 'Home'}" Style="{StaticResource RailNav}" Command="{Binding ShowHomeCommand}"
+                            IsEnabled="{Binding ShowStart, Converter={StaticResource Not}}"
+                            Tag="M15,21 L15,13 A1,1 0 0 0 14,12 L10,12 A1,1 0 0 0 9,13 L9,21 M3,10 A2,2 0 0 1 3.71,8.47 L10.71,2.47 A2,2 0 0 1 13.29,2.47 L20.29,8.47 A2,2 0 0 1 21,10 L21,19 A2,2 0 0 1 19,21 L5,21 A2,2 0 0 1 3,19 Z"/>
+                    <!-- lucide: messages-square · talk to the AI without opening any project -->
+                    <Button Content="{loc:T 'Chat with the AI'}" Style="{StaticResource RailNav}" Click="Chat_Click"
+                            IsEnabled="{Binding IsChat, Converter={StaticResource Not}}"
+                            ToolTip="{loc:T 'Ask anything without opening a project'}"
+                            Tag="M14,9 A2,2 0 0 1 12,11 L6,11 L3,14 L3,4 A2,2 0 0 1 5,2 L12,2 A2,2 0 0 1 14,4 Z M18,9 L20,9 A2,2 0 0 1 22,11 L22,22 L19,19 L13,19 A2,2 0 0 1 11,17 L11,16"/>
+                    <!-- lucide: message-square-text -->
+                    <Button Content="{loc:T 'Explanations'}" Style="{StaticResource RailNav}" Command="{Binding ShowExplanationsCommand}"
+                            IsEnabled="{Binding IsHome}"
+                            Tag="M21,15 A2,2 0 0 1 19,17 L7,17 L3,21 L3,5 A2,2 0 0 1 5,3 L19,3 A2,2 0 0 1 21,5 Z M7,8 L17,8 M7,12 L13,12"/>
+                    <!-- lucide: graduation-cap -->
+                    <Button Content="{loc:T 'Your glossary'}" Style="{StaticResource RailNav}" Command="{Binding ShowGlossaryCommand}" IsEnabled="{Binding IsGlossary, Converter={StaticResource Not}}"
+                            Tag="M21.42,10.92 A1,1 0 0 0 21.4,9.08 L12.83,5.18 A2,2 0 0 0 11.17,5.18 L2.6,9.08 A1,1 0 0 0 2.6,10.91 L11.17,14.82 A2,2 0 0 0 12.83,14.82 Z M22,10 L22,16 M6,12.5 L6,16 A6,3 0 0 0 18,16 L18,12.5"/>
+                    <!-- lucide: cpu · the local models store, also without opening any project -->
+                    <Button Content="{loc:T 'Models for your PC'}" Style="{StaticResource RailNav}" Click="Models_Click"
+                            ToolTip="{loc:T 'Free models with no account, recommended for your machine'}"
+                            Tag="M6,4 L18,4 A2,2 0 0 1 20,6 L20,18 A2,2 0 0 1 18,20 L6,20 A2,2 0 0 1 4,18 L4,6 A2,2 0 0 1 6,4 Z M9,9 L15,9 L15,15 L9,15 Z M9,1 L9,4 M15,1 L15,4 M9,20 L9,23 M15,20 L15,23 M20,9 L23,9 M20,14 L23,14 M1,9 L4,9 M1,14 L4,14"/>
+                    <!-- lucide: sliders-horizontal · settings from home too (before, only from Explanations or a project) -->
+                    <Button Content="{loc:T 'Settings'}" Style="{StaticResource RailNav}" Command="{Binding OpenSettingsCommand}"
+                            ToolTip="{loc:T 'Theme, language, editor, terminal, shortcuts and notifications'}"
+                            Tag="M21,4 L14,4 M10,4 L3,4 M21,12 L12,12 M8,12 L3,12 M21,20 L16,20 M12,20 L3,20 M14,2 L14,6 M8,10 L8,14 M16,18 L16,22"/>
+                </StackPanel>
+
+                <!-- Report a problem or an idea: at the bottom, above the account -->
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource GhostButton}" Click="Feedback_Click" AutomationProperties.Name="{loc:T 'Problem or idea'}" Margin="0,10,0,0"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,8"
+                        ToolTip="{loc:T 'Tell the people who make BooSight about something that doesn\'t work, or an idea'}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource TextDim}" StrokeThickness="2" Margin="0,0,10,0"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"
+                              Data="M21,15 A2,2 0 0 1 19,17 L7,17 L3,21 L3,5 A2,2 0 0 1 5,3 L19,3 A2,2 0 0 1 21,5 Z M12,7 L12,13 M9,10 L15,10"/>
+                        <TextBlock Text="{loc:T 'Problem or idea'}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- Your account (only if paid plans are installed): at the very bottom, like in any app -->
+                <Button x:Name="AccountButton" DockPanel.Dock="Bottom" Style="{StaticResource GhostButton}" Click="Account_Click" AutomationProperties.Name="{Binding Text, ElementName=AccountText}" Margin="0,10,0,0"
+                        Visibility="Collapsed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,8">
+                    <StackPanel Orientation="Horizontal">
+                        <!-- Signed in: the email's initial in a circle (later on, the photo) -->
+                    <Border x:Name="AccountAvatar" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource Accent}"
+                            Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="AccountInitial" Foreground="{DynamicResource OnAccent}" FontWeight="Bold" FontSize="11"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <!-- lucide: circle-user -->
+                        <Path x:Name="AccountIcon" Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource TextDim}" StrokeThickness="2" Margin="0,0,10,0"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"
+                              Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 Z M12,7 A3,3 0 1 0 12,13 A3,3 0 1 0 12,7 Z M7,20.66 L7,19 A2,2 0 0 1 9,17 L15,17 A2,2 0 0 1 17,19 L17,20.66"/>
+                        <TextBlock x:Name="AccountText" Text="{loc:T 'Sign in'}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Button>
+
+                <Border x:Name="StatusCard" DockPanel.Dock="Top" Margin="0,16,0,0" CornerRadius="16" Background="{DynamicResource Panel}" Padding="4">
+                    <StackPanel>
+                        <!-- Collapsed: one line («● Listening»). Click: the notification options. The server address, on hover. -->
+                        <Button x:Name="StatusHeader" Click="StatusHeader_Click" Cursor="Hand" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.Name="{loc:T 'Server status and notifications'}">
+                            <Button.ToolTip>
+                                <TextBlock>
+                                    <Run Text="{Binding ServerStatus, Mode=OneWay}"/>
+                                    <LineBreak/><Run Text="{loc:T 'The AIs connect at '}"/><Run Text="{Binding McpUrl, Mode=OneWay}" FontFamily="{StaticResource Mono}"/>
+                                    <LineBreak/><Run Text="{loc:T 'Click: show or hide the notification options'}" Foreground="{DynamicResource TextDim}"/>
+                                </TextBlock>
+                            </Button.ToolTip>
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="b" Background="Transparent" CornerRadius="12" Padding="10,7,10,7"><ContentPresenter/></Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource HoverWash}"/></Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource HoverWash}"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        <DockPanel>
+                            <!-- lucide: chevron-down (rotates when expanded) -->
+                            <Path x:Name="StatusChevron" DockPanel.Dock="Right" Data="M6,9 L12,15 L18,9" Width="12" Height="12" Stretch="Uniform"
+                                  Stroke="{DynamicResource TextDim}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform><RotateTransform x:Name="StatusChevronTurn" Angle="0"/></Path.RenderTransform>
+                            </Path>
+                            <!-- With focus mode on, it says so even when collapsed -->
+                            <TextBlock DockPanel.Dock="Right" Text="{loc:T 'Focus'}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentText}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0" Visibility="{Binding FocusMode, Converter={StaticResource Visible}}"/>
+                            <!-- Green if listening, red if not. With a trigger (not a converter) so it follows the theme live. -->
+                            <Ellipse DockPanel.Dock="Left" Width="9" Height="9" VerticalAlignment="Top" Margin="0,5,9,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource Err}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ServerRunning}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource Ok}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <!-- Running: "Listening" + the address on its own line; otherwise the message as is -->
+                            <TextBlock Text="{loc:T 'Listening'}" FontSize="13" FontWeight="ExtraBold"
+                                       Visibility="{Binding ServerRunning, Converter={StaticResource Visible}}"/>
+                            <TextBlock Text="{Binding ServerStatus}" FontSize="12.5" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"
+                                       Visibility="{Binding ServerRunning, Converter={StaticResource Hidden}}"/>
+                        </DockPanel>
+                        </Button>
+                        <!-- New version downloading: how much of how much (Updater.Progress). Always visible. -->
+                        <StackPanel x:Name="UpdateBox" Margin="10,4,10,8" Visibility="Collapsed">
+                            <TextBlock x:Name="UpdateText" FontSize="12" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                            <ProgressBar x:Name="UpdateBar" Margin="0,6,0,0"/>
+                        </StackPanel>
+                        <StackPanel x:Name="StatusDetails" Margin="10,2,10,10" Visibility="Collapsed">
+                        <CheckBox Content="{loc:T 'Follow live'}" IsChecked="{Binding FollowLive}" Margin="0,4,0,0" FontSize="13"
+                                  ToolTip="{loc:T 'Automatically opens each new explanation that arrives'}"/>
+                        <CheckBox Content="{loc:T 'Windows notifications'}" IsChecked="{Binding SystemNotifications}" Margin="0,8,0,0" FontSize="13"
+                                  ToolTip="{loc:T 'Only for what needs your decision: a security risk, a permission, the answer to one of your questions. Everything else arrives quietly in the list.'}"/>
+                        <CheckBox IsChecked="{Binding FocusMode}" Margin="0,8,0,0" FontSize="13"
+                                  ToolTip="{loc:T 'Nothing interrupts you until you turn it off. When you do, a summary of what arrived. Ctrl+Alt+M'}">
+                            <TextBlock><Run Text="{loc:T 'Focus'}"/><Run Text="{loc:T '  Ctrl+Alt+M'}" Foreground="{DynamicResource TextDim}" FontSize="11.5"/></TextBlock>
+                        </CheckBox>
+                        </StackPanel>
+                        <TextBlock Text="{Binding FocusSummary}" FontSize="12" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="10,2,10,8"
+                                   Visibility="{Binding FocusSummary, Converter={StaticResource Visible}}"/>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap" Margin="10,2,10,8"
+                                   Visibility="{Binding QuietSummary, Converter={StaticResource Visible}}">
+                            <Run Text="{Binding QuietSummary, Mode=OneWay}"/>
+                            <Hyperlink Command="{Binding HighlightAllCommand}" Foreground="{DynamicResource AccentText}"><Run Text="{loc:T 'Highlight them again'}"/></Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- Explanations per project: how many there are and how many you haven't read, in words (not two loose numbers) -->
+                <!-- Only in «Explanations»: on Home and in the chat it's redundant (and the column breathes) -->
+                <TextBlock DockPanel.Dock="Top" Text="{loc:T 'Explanations by project'}" Style="{StaticResource Caption}" Margin="6,26,0,8"
+                           Visibility="{Binding IsHome, Converter={StaticResource Hidden}}"/>
+                <Grid>
+                <!-- On Home and in the chat: the latest explanations (from all projects). Click: opens in «Explanations». -->
+                <DockPanel Visibility="{Binding IsHome, Converter={StaticResource Visible}}">
+                    <DockPanel DockPanel.Dock="Top" Margin="6,22,4,6">
+                        <Button DockPanel.Dock="Right" Content="{loc:T 'See all'}" Style="{StaticResource GhostButton}" Padding="8,2" MinHeight="0" FontSize="12"
+                                Command="{Binding ShowExplanationsCommand}"/>
+                        <TextBlock Text="{loc:T 'Latest explanations'}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="8,2,8,0" Style="{StaticResource Dim}" FontSize="12.5" TextWrapping="Wrap"
+                               Text="{loc:T 'When an AI explains a decision to you, it will show up here.'}"
+                               Visibility="{Binding Latest.Count, Converter={StaticResource Hidden}}"/>
+                    <ListBox ItemsSource="{Binding LatestView}" Style="{StaticResource PlainList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="{loc:T 'Latest explanations'}">
+                        <!-- Per project: its name above its explanations (so you know where each one comes from) -->
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="10,12,10,3">
+                                            <!-- lucide: folder -->
+                                            <Path DockPanel.Dock="Left" Width="12" Height="12" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center"
+                                                  Stroke="{DynamicResource AccentText}" StrokeThickness="2.2" StrokeLineJoin="Round"
+                                                  Data="M20,20 A2,2 0 0 0 22,18 L22,8 A2,2 0 0 0 20,6 L12.1,6 A2,2 0 0 1 10.4,5.1 L9.6,3.9 A2,2 0 0 0 7.9,3 L4,3 A2,2 0 0 0 2,5 L2,18 A2,2 0 0 0 4,20 Z"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="ExtraBold" Foreground="{DynamicResource Text}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Button Cursor="Hand" HorizontalContentAlignment="Stretch" Margin="0,0,0,2" ToolTip="{Binding Title}"
+                                        Command="{Binding DataContext.OpenLatestCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Title}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="10,7,10,8">
+                                                <DockPanel>
+                                                    <!-- Unread: the yellow dot and the title in bold -->
+                                                    <Ellipse x:Name="dot" DockPanel.Dock="Left" Width="7" Height="7" Margin="0,6,8,0" VerticalAlignment="Top"
+                                                             Fill="{DynamicResource Accent}"/>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="title" Text="{Binding Title}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Text}"
+                                                                   TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextFaint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding CreatedAt, Mode=OneWay, Converter={StaticResource Ago}}"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource HoverWash}"/></Trigger>
+                                                <DataTrigger Binding="{Binding IsRead}" Value="True">
+                                                    <Setter TargetName="dot" Property="Visibility" Value="Hidden"/>
+                                                    <Setter TargetName="title" Property="FontWeight" Value="Normal"/>
+                                                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource TextDim}"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+                <ListBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
+                         Visibility="{Binding IsHome, Converter={StaticResource Hidden}}"
+                         Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource NavItem}"
+                         AutomationProperties.Name="{loc:T 'Projects'}">
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                <!-- «6 explanations · 1 new» (the new part highlighted) -->
+                                <TextBlock FontSize="12" FontWeight="Normal" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular">
+                                    <Run Text="{Binding CountText, Mode=OneWay}" Foreground="{DynamicResource TextDim}"/><Run
+                                        x:Name="sep" Text="  ·  " Foreground="{DynamicResource TextFaint}"/><Run
+                                        x:Name="news" Text="{Binding UnreadText, Mode=OneWay}" Foreground="{DynamicResource AccentText}" FontWeight="Bold"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Unread}" Value="0">
+                                    <Setter TargetName="sep" Property="Text" Value=""/>
+                                    <Setter TargetName="news" Property="Text" Value=""/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- ───── Top bar: search and actions ───── -->
+        <DockPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="20,16,20,10" Visibility="{Binding IsHome, Converter={StaticResource Hidden}}">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                <Button Content="{loc:T 'Settings'}" Command="{Binding OpenSettingsCommand}" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                        ToolTip="{loc:T 'Theme, editor, terminal, shortcuts and notifications (Ctrl+,)'}"/>
+                <Button Content="{loc:T 'AI rules'}" Command="{Binding OpenSetupCommand}" Margin="0,0,8,0"
+                        ToolTip="{loc:T 'Connect the AI, what it has to explain to you and in how much detail'}"/>
+                <Button Content="{loc:T 'Open project…'}" Command="{Binding OpenWorkspaceCommand}" Margin="0,0,8,0"
+                        ToolTip="{loc:T 'Opens a folder with a file tree, editor and chat with an AI'}"/>
+                <Button Content="{loc:T 'Connect project…'}" Command="{Binding ConnectProjectCommand}" Style="{StaticResource AccentButton}"/>
+            </StackPanel>
+            <Grid>
+                <!-- The search takes what the buttons leave, 420 px at most -->
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="420"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="Search" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="38,9,40,9"
+                         AutomationProperties.Name="{loc:T 'Search explanations'}"/>
+                <!-- Drawn magnifier (not a glyph) -->
+                <Path Data="M5.5,0.75 A4.75,4.75 0 1 1 5.49,0.75 M9,9 L12.5,12.5" Stroke="{DynamicResource TextDim}" StrokeThickness="1.8"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="15,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      IsHitTestVisible="False"/>
+                <TextBlock Text="{loc:T 'Search…  Ctrl+F'}" IsHitTestVisible="False"
+                           Foreground="{DynamicResource TextDim}" Margin="40,0,12,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Visibility="{Binding Text, ElementName=Search, Converter={StaticResource Hidden}}"/>
+                <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Width="30" Height="30" Margin="0,0,6,0"
+                        Content="×" Click="ClearExplanationSearch_Click" ToolTip="{loc:T 'Clear search (Esc)'}"
+                        AutomationProperties.Name="{loc:T 'Clear search (Esc)'}"
+                        Visibility="{Binding Text, ElementName=Search, Converter={StaticResource Visible}}"/>
+            </Grid>
+        </DockPanel>
+
+        <!-- ───── Explanation list ───── -->
+        <DockPanel Grid.Row="1" Grid.Column="1" Margin="16,6,4,0" Visibility="{Binding IsHome, Converter={StaticResource Hidden}}">
+            <Grid DockPanel.Dock="Top" Margin="4,0,10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="45*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="55*"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox ItemsSource="{Binding LayerFilters}" SelectedItem="{Binding SelectedLayer}" DisplayMemberPath="Label"
+                          AutomationProperties.Name="{loc:T 'Filter by layer'}" ToolTip="{loc:T 'Filter by layer'}"/>
+                <ComboBox Grid.Column="2" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategory}" DisplayMemberPath="Label"
+                          AutomationProperties.Name="{loc:T 'Filter by category'}" ToolTip="{loc:T 'Filter by category'}"/>
+            </Grid>
+            <DockPanel DockPanel.Dock="Top" Margin="4,6,10,4">
+                <Button DockPanel.Dock="Right" Content="{Binding MarkReadLabel}" Command="{Binding MarkAllReadCommand}"
+                        Style="{StaticResource GhostButton}" MinHeight="30" Padding="8,3" FontSize="12.5"
+                        ToolTip="{loc:T 'Only explanations matching the current filters will be marked as read.'}"/>
+                <Button DockPanel.Dock="Right" Content="{loc:T 'Clear filters'}" Command="{Binding ClearFiltersCommand}"
+                        Visibility="{Binding HasFilters, Converter={StaticResource Visible}}" Style="{StaticResource GhostButton}" MinHeight="30" Padding="8,3" FontSize="12.5"/>
+                <TextBlock VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"
+                           Text="{Binding ResultCountText}"/>
+            </DockPanel>
+
+            <Grid>
+                <ListBox x:Name="List" ItemsSource="{Binding Explanations}" SelectedItem="{Binding Selected}" Padding="0,6,0,0"
+                         Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource CardItem}"
+                         VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="{loc:T 'Explanations'}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" CornerRadius="10" Padding="8,2" Background="{DynamicResource Accent}"
+                                            VerticalAlignment="Center" Visibility="{Binding IsRead, Converter={StaticResource Hidden}}">
+                                        <TextBlock Text="{loc:T 'New@@f'}" FontSize="11.5" FontWeight="ExtraBold" Foreground="{DynamicResource OnAccent}"/>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource LayerPill}"/>
+                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CategoryTag}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="15" TextWrapping="Wrap" Margin="0,10,0,6" LineHeight="20"/>
+                                <TextBlock Foreground="{DynamicResource TextDim}" FontSize="12.5" TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding Project, Mode=OneWay}" FontWeight="Bold"/><Run Text="  ·  "/><Run Text="{Binding Agent, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding CreatedAt, Mode=OneWay, StringFormat='dd/MM HH:mm'}"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Margin="10,24,10,0" VerticalAlignment="Top" Visibility="{Binding NoResults, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{loc:T 'No results'}" Style="{StaticResource H2}"/>
+                    <TextBlock Style="{StaticResource Dim}" Text="{loc:T 'Try a different search or change the filters.'}" Margin="0,6,0,0"/>
+                </StackPanel>
+                <!-- Empty state: the ghost waits -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20,0,20,60"
+                            Visibility="{Binding Store.Items.Count, Converter={StaticResource Hidden}}">
+                    <ctl:GhostView Width="92" Height="100" Mood="Empty" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{loc:T 'No explanations yet'}" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                    <TextBlock Style="{StaticResource Dim}" TextAlignment="Center" Margin="0,8,0,18" MaxWidth="300"
+                               Text="{loc:T 'Connect a project and ask your AI to work on it. Every decision it makes will show up here.'}"/>
+                    <Button Content="{loc:T 'Connect project…'}" Command="{Binding ConnectProjectCommand}" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </DockPanel>
+
+        <!-- ───── Reading sheet ───── -->
+        <Border Grid.Row="1" Grid.Column="2" Margin="8,6,20,20" Visibility="{Binding IsHome, Converter={StaticResource Hidden}}" CornerRadius="24" Background="{DynamicResource Panel}"
+                Effect="{DynamicResource CardShadow}"/>
+        <Grid Grid.Row="1" Grid.Column="2" Margin="8,6,20,20" Visibility="{Binding IsHome, Converter={StaticResource Hidden}}">
+            <!-- Summary when no explanation is selected -->
+            <StackPanel Margin="28,26,28,0" MaxWidth="780" HorizontalAlignment="Left"
+                        Visibility="{Binding Selected, Converter={StaticResource Hidden}}">
+                <TextBlock Text="{Binding RecentTitle}" Visibility="{Binding Recent.Count, Converter={StaticResource Visible}}" Style="{StaticResource H1}"/>
+                <TextBlock Visibility="{Binding Recent.Count, Converter={StaticResource Visible}}" Text="{loc:T 'What the AI did most recently. Click one to read the why.'}"
+                           Style="{StaticResource Dim}" Margin="0,8,0,22"/>
+                <ListBox ItemsSource="{Binding Recent}" SelectedItem="{Binding Selected}"
+                         Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource RowItem}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CreatedAt, StringFormat='dd/MM HH:mm'}"
+                                           Foreground="{DynamicResource TextDim}" FontSize="12.5" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                <ContentPresenter DockPanel.Dock="Left" Content="{Binding}" ContentTemplate="{StaticResource LayerPill}"
+                                                  VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <DockPanel Margin="0,8,0,0" Visibility="{Binding Recent.Count, Converter={StaticResource Hidden}}">
+                    <ctl:GhostView Width="64" Height="70" Mood="Empty"/>
+                    <TextBlock Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="420"
+                               Text="{Binding EmptySummary}"/>
+                </DockPanel>
+            </StackPanel>
+
+            <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" Margin="0,8,6,8" Visibility="{Binding Selected, Converter={StaticResource Visible}}"
+                          SizeChanged="DetailScroll_SizeChanged">
+                <!-- Two columns if there's room: on the left what you read (comfortable width); on the right files and questions.
+                     On narrow screens the right one drops below (the code-behind decides by width). -->
+                <Grid x:Name="DetailGrid" DataContext="{Binding Selected}" Margin="28,18,22,28" HorizontalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="DetailMainCol" Width="*" MaxWidth="1040"/>
+                        <ColumnDefinition x:Name="DetailGap" Width="40"/>
+                        <ColumnDefinition x:Name="DetailSideCol" Width="*" MaxWidth="760" MinWidth="0"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Column="0" Grid.Row="0">
+                            <!-- Meta -->
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{loc:T 'Delete'}" Style="{StaticResource DangerGhostButton}" VerticalAlignment="Center"
+                                        ToolTip="{loc:T 'Deletes this explanation (asks for confirmation)'}"
+                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource LayerPill}" VerticalAlignment="Center"/>
+                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CategoryTag}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" Margin="0,14,0,0" x:Name="DetailHeading" LineHeight="37"/>
+                            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource TextDim}" FontSize="13" TextWrapping="Wrap">
+                                <Run Text="{Binding Project, Mode=OneWay}" FontWeight="Bold"/><Run Text="  ·  "/><Run Text="{Binding Agent, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding CreatedAtText, Mode=OneWay}"/>
+                            </TextBlock>
+
+                            <Border BorderBrush="{DynamicResource AccentLine}" BorderThickness="3,0,0,0" Padding="16,1,0,2" Margin="0,24,0,0"
+                                    Visibility="{Binding Reasoning, Converter={StaticResource Visible}}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:T 'Why'}" FontFamily="{StaticResource Display}" FontSize="20" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentText}" Margin="0,0,0,8"/>
+                                    <TextBox Text="{Binding Reasoning, Mode=OneWay}" Style="{StaticResource ReadText}" FontSize="15.5"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Contexto -->
+                            <StackPanel Visibility="{Binding Context, Converter={StaticResource Visible}}">
+                                <TextBlock Style="{StaticResource SectionTitle}">
+                                    <Run Text="{loc:T 'Context'}"/><Run Text="{loc:T '   what problem there was'}" FontFamily="{StaticResource UiFont}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextDim}"/>
+                                </TextBlock>
+                                <TextBox Text="{Binding Context, Mode=OneWay}" Style="{StaticResource ReadText}"/>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding Decision, Converter={StaticResource Visible}}">
+                                <TextBlock Style="{StaticResource SectionTitle}">
+                                    <Run Text="{loc:T 'Decision'}"/><Run Text="{loc:T '   what was done'}" FontFamily="{StaticResource UiFont}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextDim}"/>
+                                </TextBlock>
+                                <TextBox Text="{Binding Decision, Mode=OneWay}" Style="{StaticResource ReadText}"/>
+                            </StackPanel>
+
+                            <!-- Alternativas -->
+                            <StackPanel Visibility="{Binding Alternatives, Converter={StaticResource Visible}}">
+                                <TextBlock Text="{loc:T 'Alternatives ruled out'}" Style="{StaticResource SectionTitle}"/>
+                                <TextBox Text="{Binding Alternatives, Mode=OneWay}" Style="{StaticResource ReadText}"/>
+                            </StackPanel>
+
+                            <!-- Trade-offs -->
+                            <StackPanel Visibility="{Binding Tradeoffs, Converter={StaticResource Visible}}">
+                                <TextBlock Text="{loc:T 'Consequences and trade-offs'}" Style="{StaticResource SectionTitle}"/>
+                                <TextBox Text="{Binding Tradeoffs, Mode=OneWay}" Style="{StaticResource ReadText}"/>
+                            </StackPanel>
+
+                            <!-- Code -->
+                            <StackPanel Visibility="{Binding CodeSnippet, Converter={StaticResource Visible}}">
+                                <DockPanel Margin="0,28,0,8">
+                                    <Button DockPanel.Dock="Right" Content="{loc:T 'Copy code'}" Style="{StaticResource GhostButton}"
+                                            Command="{Binding DataContext.CopyCodeCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                    <TextBlock Style="{StaticResource H3}" VerticalAlignment="Center">
+                                        <Run Text="{loc:T 'Code'}"/><Run Text="   "/><Run Text="{Binding CodeLanguage, Mode=OneWay}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{DynamicResource AccentText}"/>
+                                    </TextBlock>
+                                </DockPanel>
+                                <Border Style="{StaticResource CodeWell}">
+                                    <TextBox Text="{Binding CodeSnippet, Mode=OneWay}" Style="{StaticResource CodeText}" MaxHeight="520"/>
+                                </Border>
+                            </StackPanel>
+
+                    </StackPanel>
+
+                    <StackPanel x:Name="DetailSide" Grid.Column="2" Grid.Row="0" Margin="0,40,0,0">
+                            <!-- Files: the name in full and its folder below (without truncating the name) -->
+                            <StackPanel Visibility="{Binding Files.Count, Converter={StaticResource Visible}}">
+                                <TextBlock Style="{StaticResource SectionTitle}">
+                                    <Run Text="{loc:T 'Files'}"/><Run Text="   " /><Run Text="{Binding Files.Count, Mode=OneWay}" FontFamily="{StaticResource UiFont}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextDim}"/>
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding Files}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource Panel2}" CornerRadius="12" Padding="12,8" Margin="0,0,0,6" ToolTip="{Binding}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Converter={StaticResource FileName}}" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="Bold"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Converter={StaticResource FileFolder}}" FontFamily="{StaticResource Mono}" FontSize="11.5"
+                                                               Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                                               Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource Visible}}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- Questions -->
+                            <TextBlock Text="{loc:T 'Questions to the AI'}" Style="{StaticResource SectionTitle}" Margin="0,34,0,10"/>
+                            <ItemsControl ItemsSource="{Binding Questions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource Panel2}" CornerRadius="16" Padding="16,13" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <TextBox Text="{Binding Text, Mode=OneWay}" Style="{StaticResource ReadText}" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource TextDim}" FontSize="12.5" Margin="0,5,0,0"
+                                                           Visibility="{Binding Answer, Converter={StaticResource Hidden}}"/>
+                                                <Border Visibility="{Binding Answer, Converter={StaticResource Visible}}" Margin="0,12,0,0"
+                                                        Background="{DynamicResource OkSoft}" CornerRadius="12" Padding="14,10">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{loc:T 'AI\'s answer'}" Foreground="{DynamicResource Ok}" FontSize="12.5" FontWeight="ExtraBold" Margin="0,0,0,4"/>
+                                                        <TextBox Text="{Binding Answer, Mode=OneWay}" Style="{StaticResource ReadText}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="{loc:T 'Something not clear? Ask. The AI will see the question the next time it checks BooSight.'}"
+                                       Style="{StaticResource Dim}" FontSize="13" Margin="0,2,0,10"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{loc:T 'Ask'}" Style="{StaticResource AccentButton}" Margin="10,0,0,0"
+                                        VerticalAlignment="Bottom" ToolTip="{loc:T 'Ctrl+Enter'}"
+                                        Command="{Binding DataContext.AskQuestionCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                <Grid>
+                                    <TextBox x:Name="QuestionBox" Text="{Binding DataContext.QuestionText, RelativeSource={RelativeSource AncestorType=Window}, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" MaxHeight="140"
+                                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:T 'Your question'}"/>
+                                    <TextBlock Text="{loc:T 'Write your question about this decision…  Ctrl+Enter sends'}" IsHitTestVisible="False"
+                                               Foreground="{DynamicResource TextDim}" Margin="15,11,10,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Top"
+                                               Visibility="{Binding Text, ElementName=QuestionBox, Converter={StaticResource Hidden}}"/>
+                                </Grid>
+                            </DockPanel>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ───── Home screen: covers the list and the reading sheet while you're on «Home» ───── -->
+        <views:GlossaryPage x:Name="GlossaryHost" Grid.Column="1" Grid.ColumnSpan="2" Grid.RowSpan="2"
+                            Visibility="{Binding IsGlossary, Converter={StaticResource Visible}}"/>
+        <views:StartPage x:Name="HomePage" Grid.Column="1" Grid.ColumnSpan="2" Grid.RowSpan="2" DataContext="{Binding Start}"
+                         Visibility="{Binding DataContext.ShowStart, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}"/>
+
+        <!-- ───── Chat with the AI: its spot. The chat window sits on top (borderless, following this one), placed right here ───── -->
+        <Border x:Name="ChatHost" Grid.Column="1" Grid.ColumnSpan="2" Grid.RowSpan="2" Background="{DynamicResource Bg}"
+                Visibility="{Binding IsChat, Converter={StaticResource Visible}}">
+            <TextBlock Text="{loc:T 'Opening the chat…'}" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- What failed (the server, WSL…): a sentence and its fix, on top of everything and closed with ✕ -->
+        <ctl:TroubleBar Grid.Column="1" Grid.ColumnSpan="2" Grid.RowSpan="2" VerticalAlignment="Top" Margin="20,14,20,0" Panel.ZIndex="5"/>
+
+    </Grid>
+
+        <!-- ───── Ghost speech bubble: new explanation notice ───── -->
+        <Border x:Name="Bubble"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="22,84,0,0" MaxWidth="330" MinWidth="200"
+                Visibility="Collapsed" Opacity="0" Cursor="Hand" RenderTransformOrigin="0.1,0"
+                MouseLeftButtonUp="Bubble_Click" MouseEnter="Bubble_MouseEnter" MouseLeave="Bubble_MouseLeave"
+                AutomationProperties.Name="{loc:T 'New explanation notice'}" AutomationProperties.LiveSetting="Polite">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="BubbleScale"/>
+                    <TranslateTransform x:Name="BubbleMove"/>
+                </TransformGroup>
+            </Border.RenderTransform>
+            <Grid>
+                <!-- Tail pointing at the ghost -->
+                <Path Data="M0,10 L9,0 L18,10 Z" Fill="{DynamicResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="18,0,0,0"/>
+                <Border Margin="0,9,0,0" Background="{DynamicResource Accent}" CornerRadius="18" Padding="16,12,18,14"
+                        Effect="{DynamicResource FloatShadow}">
+                    <StackPanel>
+                        <TextBlock x:Name="BubbleHeading" FontFamily="{StaticResource Display}" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource OnAccent}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="BubbleTitle" Foreground="{DynamicResource OnAccent}" FontSize="13" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="38" Margin="0,4,0,0"/>
+                        <TextBlock Text="{loc:T 'Click to read it'}" Foreground="{DynamicResource OnAccentDim}" FontSize="12" FontWeight="Bold" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

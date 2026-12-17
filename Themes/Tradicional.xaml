@@ -1,0 +1,86 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    mc:Ignorable="po">
+    <!-- ═══ TRADITIONAL theme: the usual navy night (reference) ═══
+         All three themes define exactly the same keys. See DESIGN.md → Themes. -->
+    <sys:String x:Key="ThemeName">tradicional</sys:String>
+    <sys:Boolean x:Key="ThemeIsLight">False</sys:Boolean>
+
+    <!-- Superficies -->
+    <SolidColorBrush x:Key="Rail" Color="#0B1220" po:Freeze="True"/>
+    <SolidColorBrush x:Key="Bg" Color="#0F1726" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CodeBg" Color="#0A101B" po:Freeze="True"/>
+    <SolidColorBrush x:Key="Panel" Color="#172236" po:Freeze="True"/>
+    <SolidColorBrush x:Key="Panel2" Color="#1E2A40" po:Freeze="True"/>
+    <SolidColorBrush x:Key="Panel3" Color="#28364F" po:Freeze="True"/>
+    <SolidColorBrush x:Key="Line" Color="#2E3D58" po:Freeze="True"/>
+    <SolidColorBrush x:Key="LineStrong" Color="#3B4C6B" po:Freeze="True"/>
+    <SolidColorBrush x:Key="HoverWash" Color="#16FFFFFF" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ThumbHover" Color="#566887" po:Freeze="True"/>
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="Text" Color="#F2F5FB" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextDim" Color="#9DAAC2" po:Freeze="True"/>
+    <SolidColorBrush x:Key="TextFaint" Color="#8A99B2" po:Freeze="True"/>
+    <SolidColorBrush x:Key="CodeInk" Color="#D8DFEC" po:Freeze="True"/>
+
+    <!-- Brand. Accent = fill; AccentLine = strokes/focus/caret; AccentText = text; AccentEdge = border of a yellow fill -->
+    <SolidColorBrush x:Key="Accent" Color="#F2D541" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#F8E270" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentEdge" Color="#F2D541" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentLine" Color="#F2D541" po:Freeze="True"/>
+    <!-- The yellow hover border on a card: slightly thicker and a bit transparent, so the curve looks smooth -->
+    <SolidColorBrush x:Key="AccentHoverLine" Color="#CCF2D541" po:Freeze="True"/>
+    <SolidColorBrush x:Key="AccentText" Color="#F2D541" po:Freeze="True"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#16181D" po:Freeze="True"/>
+    <SolidColorBrush x:Key="OnAccentDim" Color="#5A4E12" po:Freeze="True"/>
+
+    <!-- State -->
+    <SolidColorBrush x:Key="Ok" Color="#4FE3A1" po:Freeze="True"/>
+    <SolidColorBrush x:Key="OkSoft" Color="#163A34" po:Freeze="True"/>
+    <SolidColorBrush x:Key="Err" Color="#FF6B6B" po:Freeze="True"/>
+    <SolidColorBrush x:Key="ErrSoft" Color="#3B2026" po:Freeze="True"/>
+
+    <!-- Diff -->
+    <SolidColorBrush x:Key="DiffCode" Color="#C9D2E0" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DiffAddBg" Color="#123326" po:Freeze="True"/>
+    <!-- Editor indent guides (the cursor block's one, more visible) -->
+    <SolidColorBrush x:Key="IndentGuide" Color="#1A2536" po:Freeze="True"/>
+    <SolidColorBrush x:Key="IndentGuideActive" Color="#3A4A63" po:Freeze="True"/>
+    <!-- AI change marks in the editor margin (bar and triangle) -->
+    <SolidColorBrush x:Key="DiffAddMark" Color="#338F6B" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DiffDelMark" Color="#C25457" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DiffAddText" Color="#C2F5DA" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DiffDelBg" Color="#371A22" po:Freeze="True"/>
+    <SolidColorBrush x:Key="DiffDelText" Color="#FFC4C4" po:Freeze="True"/>
+
+    <!-- Ghost and theme picker preview -->
+    <SolidColorBrush x:Key="GhostShadow" Color="#52000000" po:Freeze="True"/>
+    <SolidColorBrush x:Key="PreviewLayer" Color="#33D6F5" po:Freeze="True"/>
+    <SolidColorBrush x:Key="PreviewLayerBg" Color="#2E33D6F5" po:Freeze="True"/>
+
+    <!-- Shadows: offset downwards, never a halo -->
+    <DropShadowEffect x:Key="CardShadow" Color="#03060C" Direction="270" ShadowDepth="5" BlurRadius="18" Opacity="0.5" po:Freeze="True"/>
+    <DropShadowEffect x:Key="FloatShadow" Color="#03060C" Direction="270" ShadowDepth="8" BlurRadius="26" Opacity="0.6" po:Freeze="True"/>
+
+    <!-- What's read from code: title bar (DWM) and editor -->
+    <Color x:Key="TitleBarColor">#0B1220</Color>
+    <Color x:Key="TitleTextColor">#9DAAC2</Color>
+    <Color x:Key="WindowBorderColor">#26344D</Color>
+    <Color x:Key="EditorSelectionColor">#4DF2D541</Color>
+    <Color x:Key="EditorCaretColor">#F2D541</Color>
+    <Color x:Key="EditorCurrentLineColor">#142036</Color>
+
+    <!-- Syntax (see DESIGN.md → Syntax). Warm for keywords, cool for names;
+         neither violet nor the brand yellow. All ≥ 5:1 on CodeBg except comments (≈ 5.3:1). -->
+    <Color x:Key="SynKeyword">#FF8F70</Color>
+    <Color x:Key="SynType">#5ED2E3</Color>
+    <Color x:Key="SynString">#A3DE87</Color>
+    <Color x:Key="SynNumber">#FF94BE</Color>
+    <Color x:Key="SynComment">#7D8CA6</Color>
+    <Color x:Key="SynMethod">#8DB8FF</Color>
+    <Color x:Key="SynMeta">#D9BC85</Color>
+</ResourceDictionary>

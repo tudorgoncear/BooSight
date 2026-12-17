@@ -1,0 +1,329 @@
+﻿<UserControl x:Class="Boo.Views.StartPage"
+             xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Boo.ViewModels"
+             xmlns:svc="clr-namespace:Boo.Services"
+             xmlns:ctl="clr-namespace:Boo.Controls"
+             Background="{DynamicResource Bg}">
+    <UserControl.Resources>
+        <!-- Big «Get started» action: icon in its box, title and one line. The icon comes from Tag. -->
+        <Style x:Key="StartAction" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- SmoothBorder: the thin border on a rounded background without Border's jagged edge -->
+                        <ctl:SmoothBorder x:Name="b" CornerRadius="12" Background="{DynamicResource Panel}" BorderThickness="1"
+                                BorderBrush="{DynamicResource Line}" Padding="12,9">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="9" Background="{DynamicResource Panel2}"
+                                        Margin="0,0,13,0" VerticalAlignment="Center">
+                                    <Viewbox Width="19" Height="19"><Canvas Width="24" Height="24">
+                                        <Path x:Name="ico" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Stroke="{DynamicResource AccentText}"
+                                              Data="M12,5 L12,19 M5,12 L19,12"/>
+                                    </Canvas></Viewbox>
+                                </Border>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </ctl:SmoothBorder>
+                        <ControlTemplate.Triggers>
+                            <!-- lucide: folder-open -->
+                            <Trigger Property="Tag" Value="open">
+                                <Setter TargetName="ico" Property="Data"
+                                        Value="M6,14 L7.5,11.1 A2,2 0 0 1 9.24,10 L20,10 A2,2 0 0 1 21.94,12.5 L20.4,18.5 A2,2 0 0 1 18.46,20 L4,20 A2,2 0 0 1 2,18 L2,5 A2,2 0 0 1 4,3 L7.9,3 A2,2 0 0 1 9.59,3.9 L10.4,5.1 A2,2 0 0 0 12.07,6 L18,6 A2,2 0 0 1 20,8 L20,10"/>
+                            </Trigger>
+                            <!-- lucide: layers (varios proyectos juntos) -->
+                            <Trigger Property="Tag" Value="space">
+                                <Setter TargetName="ico" Property="Data"
+                                        Value="M12.83,2.18 A2,2 0 0 0 11.17,2.18 L2.6,6.08 A1,1 0 0 0 2.6,7.91 L11.18,11.82 A2,2 0 0 0 12.84,11.82 L21.42,7.92 A1,1 0 0 0 21.42,6.09 Z M2,12 L11.17,16.17 A2,2 0 0 0 12.83,16.17 L22,12 M2,17 L11.17,21.17 A2,2 0 0 0 12.83,21.17 L22,17"/>
+                            </Trigger>
+                            <!-- lucide: plug -->
+                            <Trigger Property="Tag" Value="connect">
+                                <Setter TargetName="ico" Property="Data"
+                                        Value="M12,22 L12,17 M9,8 L9,2 M15,8 L15,2 M18,8 L18,13 A4,4 0 0 1 14,17 L10,17 A4,4 0 0 1 6,13 L6,8 Z"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentHoverLine}"/>
+                                <Setter TargetName="b" Property="StrokeWidth" Value="1.6"/>
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Panel2}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentHoverLine}"/>
+                                <Setter TargetName="b" Property="StrokeWidth" Value="1.6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <!-- Start screen, like Visual Studio's: on the left open recent; on the right get started and release notes -->
+    <Grid Margin="36,26,28,24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="360"/>
+            <ColumnDefinition Width="28"/>
+            <ColumnDefinition Width="350"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ───── Open recent ───── -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{Binding Greeting}" Style="{StaticResource H1}"/>
+                <TextBlock Text="{loc:T 'What are we working on today?'}" Style="{StaticResource Dim}" Margin="0,4,0,0" FontSize="14.5"/>
+                <DockPanel Margin="0,24,0,10">
+                    <TextBlock Text="{loc:T 'Recent projects'}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Grid Margin="0,0,0,10">
+                    <TextBox x:Name="FilterBox" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Padding="36,9,72,9" PreviewKeyDown="Filter_KeyDown" AutomationProperties.AcceleratorKey="Ctrl+F"
+                             AutomationProperties.Name="{loc:T 'Search recent project'}"/>
+                    <!-- lucide: search -->
+                    <Viewbox Width="15" Height="15" HorizontalAlignment="Left" Margin="14,0,0,0" IsHitTestVisible="False"><Canvas Width="24" Height="24">
+                        <Path Data="M11,3 A8,8 0 1 1 11,19 A8,8 0 1 1 11,3 Z M21,21 L16.65,16.65" StrokeThickness="2.4"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stroke="{DynamicResource TextDim}"/>
+                    </Canvas></Viewbox>
+                    <TextBlock Text="{loc:T 'Search by name, path or language…'}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" Foreground="{DynamicResource TextFaint}" Margin="38,0,70,0"
+                               VerticalAlignment="Center" Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource Hidden}}"/>
+                    <TextBlock Text="Ctrl+F" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource TextDim}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" IsHitTestVisible="False"
+                               Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource Hidden}}"/>
+                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,6,0" HorizontalAlignment="Right"
+                            Click="Clear_Click" ToolTip="{loc:T 'Clear search (Esc)'}" AutomationProperties.Name="{loc:T 'Clear search (Esc)'}"
+                            Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource Visible}}">
+                        <Path Data="M0,0 L9,9 M0,9 L9,0" StrokeThickness="1.6" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <Grid>
+                <ListBox x:Name="Projects" PreviewKeyDown="Projects_KeyDown" ItemsSource="{Binding Recent}" Style="{StaticResource PlainList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.Name="{loc:T 'Recent projects'}">
+
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:RecentProjectItem}">
+                            <!-- The whole row opens the project; on the right, open its folder -->
+                            <Button FocusVisualStyle="{x:Null}" Cursor="Hand" Margin="1,1,3,3" HorizontalContentAlignment="Stretch" ToolTip="{Binding Path}"
+                                    Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Path}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <ctl:SmoothBorder x:Name="b" CornerRadius="14" Padding="14,11" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                                            <DockPanel>
+                                                <!-- What it is (C#, TS, Py…), in its language's colour; if unknown, the folder -->
+                                                <Grid DockPanel.Dock="Left" Width="38" Height="38" Margin="0,0,13,0" VerticalAlignment="Center">
+                                                <Border CornerRadius="11" Background="{Binding KindBrush}" ToolTip="{Binding Kind.Name}"
+                                                        Visibility="{Binding HasKind, Converter={StaticResource Visible}}">
+                                                    <TextBlock Text="{Binding Kind.Abbr}" FontSize="13.5" FontWeight="Black" Foreground="{DynamicResource CodeBg}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <!-- Several projects in different languages: layers -->
+                                                <Border CornerRadius="11" Background="{DynamicResource Panel2}" ToolTip="{Binding PartsText}"
+                                                        Visibility="{Binding IsMulti, Converter={StaticResource Visible}}">
+                                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24">
+                                                        <Path Data="M12.83,2.18 A2,2 0 0 0 11.17,2.18 L2.6,6.08 A1,1 0 0 0 2.6,7.91 L11.18,11.82 A2,2 0 0 0 12.84,11.82 L21.42,7.92 A1,1 0 0 0 21.42,6.09 Z M2,12 L11.17,16.17 A2,2 0 0 0 12.83,16.17 L22,12 M2,17 L11.17,21.17 A2,2 0 0 0 12.83,21.17 L22,17"
+                                                              StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stroke="{DynamicResource AccentText}"/>
+                                                    </Canvas></Viewbox>
+                                                </Border>
+                                                <Border CornerRadius="11" Background="{DynamicResource Panel2}"
+                                                        Visibility="{Binding ShowFolderIcon, Converter={StaticResource Visible}}">
+                                                    <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24">
+                                                        <Path Data="M20,20 A2,2 0 0 0 22,18 L22,8 A2,2 0 0 0 20,6 L12.1,6 A2,2 0 0 1 10.4,5.1 L9.6,3.9 A2,2 0 0 0 7.9,3 L4,3 A2,2 0 0 0 2,5 L2,18 A2,2 0 0 0 4,20 Z"
+                                                              StrokeThickness="2" StrokeLineJoin="Round" Stroke="{DynamicResource AccentText}"/>
+                                                    </Canvas></Viewbox>
+                                                </Border>
+                                                </Grid>
+
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <WrapPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14.5" TextTrimming="CharacterEllipsis"/>
+                                                        <Border CornerRadius="8" Padding="7,0" Margin="8,1,0,0" Background="{DynamicResource Panel2}" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsMulti, Converter={StaticResource Visible}}">
+                                                            <TextBlock Text="{Binding PartsText}" TextTrimming="CharacterEllipsis" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                                                        </Border>
+                                                        <Border CornerRadius="8" Padding="7,0" Margin="8,1,0,0" Background="{DynamicResource Panel2}" VerticalAlignment="Center"
+                                                                Visibility="{Binding HasFramework, Converter={StaticResource Visible}}">
+                                                            <TextBlock Text="{Binding Framework}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                                                        </Border>
+                                                        <Border CornerRadius="8" Padding="7,0" Margin="8,1,0,0" Background="{DynamicResource Panel2}" BorderBrush="{DynamicResource AccentLine}" BorderThickness="1" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsSpace, Converter={StaticResource Visible}}"
+                                                                ToolTip="{loc:T 'Space: brings together several projects of the same system'}">
+                                                            <TextBlock Text="{loc:T 'Space'}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
+                                                        </Border>
+                                                        <Border CornerRadius="8" Padding="7,0" Margin="8,1,0,0" Background="{DynamicResource Panel2}" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsBooConnected, Converter={StaticResource Visible}}"
+                                                                ToolTip="{loc:T 'Connected to BooSight: the AI explains its decisions here'}">
+                                                            <TextBlock Text="{loc:T 'BooSight'}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextDim}"/>
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource TextFaint}"
+                                                           VerticalAlignment="Top" Margin="12,2,0,0"/>
+                                                        <TextBlock Text="{Binding ShortFolder}" FontSize="12.5" FontWeight="Normal" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"
+                                                               Margin="0,2,0,0"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </ctl:SmoothBorder>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Panel}"/>
+                                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Line}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentHoverLine}"/>
+                                                <Setter TargetName="b" Property="StrokeWidth" Value="1.6"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{loc:T 'Open'}" Command="{Binding PlacementTarget.Command, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                  CommandParameter="{Binding}"/>
+                                        <MenuItem Header="{loc:T 'Open in File Explorer'}" Click="RevealRecent_Click"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Margin="4,12,0,0" VerticalAlignment="Top" Visibility="{Binding NoMatches, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{loc:T 'No results'}" Foreground="{DynamicResource Text}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                    <Button Content="{loc:T 'Show all projects'}" Click="Clear_Click" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                </StackPanel>
+                <!-- No recent projects: the first step -->
+                <StackPanel VerticalAlignment="Top" Margin="4,10,0,0" Visibility="{Binding HasRecent, Converter={StaticResource Hidden}}">
+                    <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap"
+                               Text="{loc:T 'You haven\'t opened any project in BooSight yet. Create a new one or open a folder, and it\'ll show up here.'}"/>
+                </StackPanel>
+            </Grid>
+        </DockPanel>
+
+        <!-- ───── Start + What's new ───── -->
+        <DockPanel Grid.Column="2">
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{loc:T 'Get started'}" Style="{StaticResource H2}" Margin="0,8,0,12"/>
+                <!-- Projects and workspaces -->
+                <Button Command="{Binding NewProjectCommand}" Style="{StaticResource StartAction}" Tag="new"
+                        AutomationProperties.Name="{loc:T 'Create new project'}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:T 'Create new project'}" FontWeight="Bold" FontSize="14.5"/>
+                        <TextBlock Text="{loc:T '.NET, React, Python, C, C++, Rust or Java, already connected to BooSight.'}" FontSize="12.5"
+                                   Foreground="{DynamicResource TextDim}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding OpenFolderCommand}" Style="{StaticResource StartAction}" Tag="open"
+                        AutomationProperties.Name="{loc:T 'Open a folder'}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:T 'Open a folder'}" FontWeight="Bold" FontSize="14.5"/>
+                        <TextBlock Text="{loc:T 'A project you already have, with its tree, editor, terminal and chat.'}" FontSize="12.5"
+                                   Foreground="{DynamicResource TextDim}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding NewSpaceCommand}" Style="{StaticResource StartAction}" Tag="space" ToolTip="{loc:T 'Microservices, front end and gateway together: one tree and one chat for the whole system.'}"
+                        AutomationProperties.Name="{loc:T 'New space with several projects'}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:T 'New space with several projects'}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding ConnectProjectCommand}" Style="{StaticResource StartAction}" Tag="connect" ToolTip="{loc:T 'So the AI you use (here or somewhere else) explains its decisions to you.'}"
+                        AutomationProperties.Name="{loc:T 'Connect a project to BooSight'}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:T 'Connect a project to BooSight'}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
+                        <TextBlock Text="{loc:T 'Configure your AI to explain its decisions here, even from another editor.'}" FontSize="12.5"
+                                   Foreground="{DynamicResource TextDim}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Button>
+                <DockPanel Margin="0,12,0,10">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding VersionText}" FontSize="12" Foreground="{DynamicResource TextFaint}"
+                               VerticalAlignment="Bottom" Margin="0,0,2,3"/>
+                    <TextBlock Text="{loc:T 'What\'s new in BooSight'}" Style="{StaticResource H2}"/>
+                </DockPanel>
+            </StackPanel>
+
+            <!-- BooSight's version history: newest on top; the ones you hadn't seen yet, with «New». -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+
+                <ItemsControl ItemsSource="{Binding News}" AlternationCount="1000">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type svc:ReleaseNote}">
+                            <!-- Only the latest version expanded; earlier ones folded (click the header to see them) -->
+                            <Border CornerRadius="14" Background="{DynamicResource Panel}" Padding="14,11" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <ToggleButton x:Name="head" Cursor="Hand" Focusable="True" Foreground="{DynamicResource Text}" AutomationProperties.Name="{Binding Title}" ToolTip="{loc:T 'Click to show or hide what it brings'}">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate>
+                                        </ToggleButton.Template>
+                                        <StackPanel>
+                                    <DockPanel>
+                                        <Path DockPanel.Dock="Right" Margin="10,0,2,0" VerticalAlignment="Center" Stroke="{DynamicResource TextDim}" StrokeThickness="1.6" StrokeLineJoin="Round">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data" Value="M0,0 L4,4 L0,8"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsChecked, ElementName=head}" Value="True">
+                                                            <Setter Property="Data" Value="M0,2 L4,6 L8,2"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Date}" FontSize="11.5" Foreground="{DynamicResource TextFaint}"
+                                                   VerticalAlignment="Center"/>
+                                        <Border CornerRadius="8" Padding="7,1" Background="{DynamicResource Panel3}" VerticalAlignment="Center"
+                                                HorizontalAlignment="Left" Margin="0,0,6,0">
+                                            <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextDim}">
+                                                <Run Text="v"/><Run Text="{Binding Version, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </Border>
+                                        <Border CornerRadius="8" Padding="7,1" Background="{DynamicResource Accent}" VerticalAlignment="Center"
+                                                HorizontalAlignment="Left" Visibility="{Binding IsNew, Converter={StaticResource Visible}}">
+                                            <TextBlock Text="{loc:T 'New@@m'}" FontSize="11" FontWeight="ExtraBold" Foreground="{DynamicResource OnAccent}"/>
+                                        </Border>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="0,7,0,4" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ItemsControl ItemsSource="{Binding Points}"
+                                                  Visibility="{Binding IsChecked, ElementName=head, Converter={StaticResource Visible}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,1,0,1">
+                                                    <TextBlock DockPanel.Dock="Left" Text="•" Foreground="{DynamicResource TextFaint}" Margin="0,0,7,0"/>
+                                                    <TextBlock Text="{Binding}" FontSize="12.5" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
+                                    <Setter TargetName="head" Property="IsChecked" Value="True"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsNew}" Value="True">
+                                    <Setter TargetName="head" Property="IsChecked" Value="True"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

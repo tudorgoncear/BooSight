@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<style>
+  /* BooSight's theme colours (set by ArchitectureWindow) */
+  :root { {{COLORS}}
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ui: Nunito, "Segoe UI", system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--ui); }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  * { scrollbar-color: var(--line) transparent; }
+
+  /* ── The canvas: a dot grid that moves and scales with the diagram ── */
+  #wrap {
+    height: 100%; overflow: hidden; position: relative; cursor: grab; user-select: none; touch-action: none;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle, var(--dot) 1.1px, transparent 1.4px);
+    background-size: 24px 24px;
+  }
+  #wrap.dragging { cursor: grabbing; }
+  #wrap::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 75% 65% at 50% 0%, var(--glow), transparent 75%);
+  }
+  #diagram { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 48px; }
+  #diagram.glide { transition: transform 520ms var(--ease-out); }
+
+  /* ── Mermaid in BooSight's style. Colours here; whatever changes the text size, in themeCSS ── */
+  #diagram svg { overflow: visible; }
+  #diagram .cluster > rect {
+    fill: color-mix(in srgb, var(--c) 7%, transparent) !important;
+    stroke: color-mix(in srgb, var(--c) 55%, transparent) !important; stroke-width: 1.5px !important;
+    stroke-dasharray: 6 6;
+    rx: 20px; ry: 20px;
+  }
+  #diagram .cluster-label :is(.nodeLabel, span, p) { color: var(--c) !important; }
+  #diagram .node :is(rect, polygon, circle, ellipse, path).label-container,
+  #diagram .node > :is(rect, polygon, circle, ellipse, path):first-child {
+    fill: color-mix(in srgb, var(--c) 14%, var(--node)) !important;
+    stroke: color-mix(in srgb, var(--c) 80%, var(--node)) !important; stroke-width: 1.5px !important;
+    rx: 12px; ry: 12px;
+    transition: stroke 180ms var(--ease-out), fill 180ms var(--ease-out);
+  }
+  #diagram .node { cursor: pointer; filter: drop-shadow(0 6px 14px var(--shadow)); transition: opacity 200ms var(--ease-out); }
+  #diagram .node :is(.nodeLabel, span, p) { color: var(--text) !important; }
+  #diagram .flowchart-link { stroke: var(--edge) !important; stroke-width: 1.6px !important;
+    transition: opacity 200ms var(--ease-out), stroke 200ms var(--ease-out); }
+  #diagram marker path { fill: var(--edge) !important; stroke: var(--edge) !important; }
+  #diagram .edgeLabel, #diagram .labelBkg, #diagram .edgeLabel span.edgeLabel { background: transparent !important; }
+  #diagram .edgeLabel rect { fill: transparent !important; }
+  #diagram .edgeLabel p { background: var(--pill) !important; color: var(--dim) !important; border: 1px solid var(--line); }
+  #diagram .edgeLabel { transition: opacity 200ms var(--ease-out); }
+
+  /* A focused piece (on hover or when picked): its connections lit and flowing; the rest, dimmed */
+  #diagram svg.focus g.node:not(.on), #diagram svg.focus g.edgeLabel:not(.on) { opacity: 0.22; }
+  #diagram svg.focus .flowchart-link:not(.on) { opacity: 0.12; }
+  #diagram svg.focus .cluster { opacity: 0.6; }
+  #diagram .node.main { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 32%, transparent)); }
+  #diagram .node.main :is(rect, polygon, circle, ellipse, path):first-child {
+    fill: var(--accent) !important; stroke: var(--accent) !important; stroke-width: 2px !important;
+  }
+  #diagram .node.main :is(.nodeLabel, span, p) { color: var(--on-accent) !important; }
+  #diagram svg.focus .flowchart-link.on { stroke: var(--accent) !important; stroke-width: 2.1px !important;
+    stroke-dasharray: 7 6; animation: flow 900ms linear infinite; }
+  #diagram svg.focus g.edgeLabel.on p { color: var(--text) !important; border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+  @keyframes flow { to { stroke-dashoffset: -13; } }
+
+  /* ── Above the canvas, fixed: the layers on top, the zoom at the bottom ── */
+  .float {
+    position: absolute; z-index: 2;
+    background: color-mix(in srgb, var(--panel) 90%, transparent); border: 1px solid var(--line);
+    backdrop-filter: blur(8px); box-shadow: 0 8px 24px -12px var(--shadow);
+  }
+  #legend { left: 16px; top: 14px; display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 14px; max-width: calc(100% - 32px); }
+  #legend:empty { display: none; }
+  #legend button, #zoom button {
+    font: 700 12.5px/1 var(--ui); color: var(--text); cursor: pointer; border: 0; background: transparent;
+    border-radius: 10px; transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
+  }
+  #legend button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px 7px 9px; }
+  #legend button i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent); }
+  #legend button small { font: 700 11.5px/1 var(--ui); color: var(--dim); font-variant-numeric: tabular-nums; }
+  #zoom { left: 16px; bottom: 16px; display: flex; align-items: center; padding: 3px; border-radius: 12px; }
+  #zoom button { width: 32px; height: 30px; display: grid; place-items: center; color: var(--dim); }
+  #zoom button svg { width: 16px; height: 16px; }
+  #zoom #z-level { min-width: 56px; text-align: center; font: 700 12px/1 var(--ui); color: var(--text); font-variant-numeric: tabular-nums; }
+  #zoom #z-fit { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 9px; white-space: nowrap; color: var(--text); }
+  #zoom .sep { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+  @media (hover: hover) and (pointer: fine) {
+    #legend button:hover, #zoom button:hover { background: var(--hover); color: var(--text); }
+  }
+  #legend button:active, #zoom button:active { transform: scale(0.97); }
+  :is(#legend, #zoom) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #hint { position: absolute; right: 16px; bottom: 18px; z-index: 2; color: var(--dim); font-size: 12.5px; pointer-events: none;
+    transition: opacity 300ms var(--ease-out); }
+  #hint.gone { opacity: 0; }
+  @media (max-width: 640px) { #hint { display: none; } }
+
+  #error { display: none; padding: 28px; color: var(--err); white-space: pre-wrap; font-family: Consolas, monospace; }
+
+  /* The standalone page (Save HTML): the summary on top and the diagram below */
+  .side { max-width: 900px; margin: 0 auto; padding: 32px 28px 8px; }
+  .side h1 { margin: 0 0 4px; font-size: 28px; line-height: 1.15; text-wrap: balance; }
+  .side .when { color: var(--dim); margin-top: 0; }
+  .side > p { max-width: 70ch; line-height: 1.6; }
+  .side h2 { margin: 28px 0 8px; font-size: 17px; }
+  .side ul { padding: 0; list-style: none; display: grid; gap: 10px; }
+  .side li { color: var(--dim); line-height: 1.5; max-width: 75ch; } .side li b { color: var(--text); }
+  body.standalone #wrap { height: 80vh; margin: 16px; border: 1px solid var(--line); border-radius: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #diagram.glide { transition: none; }
+    #diagram svg.focus .flowchart-link.on { animation: none; stroke-dasharray: none; }
+  }
+</style>
+</head>
+<body class="{{CLASS}}">
+{{SIDE}}
+<div id="wrap">
+  <div id="diagram"></div>
+  <nav id="legend" class="float" aria-label="{{T_LAYERS}}"></nav>
+  <div id="zoom" class="float" role="toolbar" aria-label="Zoom">
+    <button type="button" id="z-out" title="{{T_ZOOM_OUT}}" aria-label="{{T_ZOOM_OUT}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button type="button" id="z-level" title="Zoom 100 %" aria-label="Zoom 100 %">100 %</button>
+    <button type="button" id="z-in" title="{{T_ZOOM_IN}}" aria-label="{{T_ZOOM_IN}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+    <span class="sep"></span>
+    <button type="button" id="z-fit" title="{{T_FIT}}" aria-label="{{T_FIT}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>{{T_FIT}}</button>
+  </div>
+  <div id="hint">{{T_HINT}}</div>
+</div>
+<div id="error"></div>
+{{SCRIPT}}
+<script>
+const code = {{CODE}};
+const components = {{COMPONENTS}};
+const palette = {{PALETTE}};
+const css = getComputedStyle(document.documentElement);
+const v = n => css.getPropertyValue(n).trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const host = window.chrome && chrome.webview; // inside BooSight; not in the standalone page
+const tell = m => { if (host) host.postMessage(m); };
+
+mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base',
+  flowchart: { curve: 'basis', padding: 12, nodeSpacing: 34, rankSpacing: 46, htmlLabels: true, diagramPadding: 16 },
+  themeVariables: { fontFamily: 'Nunito, Segoe UI, sans-serif', fontSize: '15px', background: v('--bg'),
+    primaryColor: v('--node'), primaryTextColor: v('--text'), primaryBorderColor: v('--line'),
+    secondaryColor: v('--panel'), tertiaryColor: v('--panel'), lineColor: v('--edge'), textColor: v('--text'),
+    clusterBkg: 'transparent', clusterBorder: v('--line'), titleColor: v('--text'),
+    edgeLabelBackground: 'transparent', nodeTextColor: v('--text') },
+  // Whatever changes the text size goes here: Mermaid measures the labels with this applied so they aren't cut off.
+  themeCSS: `.node .nodeLabel, .node .nodeLabel p { font-weight: 700; }
+    .cluster-label .nodeLabel, .cluster-label p { font-weight: 800; font-size: 14px; letter-spacing: .01em; }
+    .edgeLabel p { margin: 0; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.6; }
+    .edgeLabel p:empty { display: none; }` });
+
+// ── Free canvas, like a map ──
+let scale = 1, x = 0, y = 0, viewMode = 'initial', lastWidth = 0, lastHeight = 0;
+const d = document.getElementById('diagram'), wrap = document.getElementById('wrap'), level = document.getElementById('z-level');
+const apply = () => {
+  d.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  wrap.style.backgroundSize = (24 * scale) + 'px ' + (24 * scale) + 'px';
+  wrap.style.backgroundPosition = x + 'px ' + y + 'px';
+  level.textContent = Math.round(scale * 100) + ' %';
+  lastWidth = wrap.clientWidth; lastHeight = wrap.clientHeight;
+};
+function glide() { if (reduce) return; d.classList.add('glide'); clearTimeout(glide.t); glide.t = setTimeout(() => d.classList.remove('glide'), 540); }
+function zoomAt(f, cx, cy) { viewMode = 'manual'; const s2 = Math.min(4, Math.max(Math.min(scale, 0.1), scale * f)); f = s2 / scale;
+  x = cx - (cx - x) * f; y = cy - (cy - y) * f; scale = s2; apply(); }
+function zoom(f) { glide(); zoomAt(f, wrap.clientWidth / 2, wrap.clientHeight / 2); }
+function size() { return { w: d.offsetWidth, h: d.offsetHeight }; }
+// Fit: make it all fit (no more than 1.4×), centred. minScale: when opening, never so small it can't be read.
+function fit(minScale) { const s = size(); if (!s.w || !s.h || !wrap.clientWidth || wrap.clientHeight <= 140) return;
+  viewMode = minScale ? 'initial' : 'fit';
+  const top = 64, bottom = 64, room = wrap.clientHeight - top - bottom;
+  scale = Math.max(Math.min(wrap.clientWidth / s.w, room / s.h, 1.4), minScale || 0);
+  x = (wrap.clientWidth - s.w * scale) / 2;
+  y = top + (room - s.h * scale) / 2;
+  // Keep the first known component in sight when the overview is too small to read.
+  const first = graph?.compNode.find(Boolean) || graph?.nodes[0];
+  if (minScale && first) {
+    if (s.w * scale > wrap.clientWidth) x = Math.max(wrap.clientWidth - s.w * scale, Math.min(0, wrap.clientWidth / 2 - first.cx * scale));
+    if (s.h * scale > room) y = top + Math.max(room - s.h * scale, Math.min(0, room / 2 - first.cy * scale));
+  }
+  apply(); }
+// An area (a layer or a piece) to the centre, with a short glide
+function frame(r, max) {
+  viewMode = 'manual';
+  const w = wrap.getBoundingClientRect();
+  const ux = (r.left - w.left - x) / scale, uy = (r.top - w.top - y) / scale, uw = r.width / scale, uh = r.height / scale;
+  const s2 = Math.min(max, Math.min(w.width / uw, (w.height - 140) / uh) * 0.85);
+  glide();
+  scale = s2; x = (w.width - uw * s2) / 2 - ux * s2; y = (w.height - uh * s2) / 2 - uy * s2; apply();
+}
+document.getElementById('z-in').onclick = () => zoom(1.25);
+level.onclick = () => zoom(1 / scale);
+document.getElementById('z-out').onclick = () => zoom(0.8);
+document.getElementById('z-fit').onclick = () => { glide(); fit(); };
+
+let graph = null; // pieces, arrows and layers, once Mermaid has drawn
+
+mermaid.render('architecture', code).then(({ svg }) => {
+  d.innerHTML = svg;
+  const s = d.querySelector('svg'), vb = s.viewBox && s.viewBox.baseVal;
+  s.style.maxWidth = 'none';
+  if (vb && vb.width) { s.setAttribute('width', vb.width); s.setAttribute('height', vb.height); }
+  graph = decorate(s);
+  fit(0.9);
+  if (!reduce) reveal(s);
+  tell({ type: 'pieces', colors: graph.colors, pieces: graph.nodes.length, layers: graph.boxes.length, links: graph.edges.length });
+}).catch(e => { const el = document.getElementById('error'); el.style.display = 'block';
+  el.textContent = {{T_ERROR}} + '\n\n' + e.message + '\n\n' + code;
+  wrap.style.display = 'none'; });
+
+// To compare names: no case, accents or symbols
+const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+function decorate(s) {
+  // Each layer (subgraph) with its colour
+  const boxes = [...s.querySelectorAll('g.cluster')].map((c, i) => {
+    const color = palette[i % palette.length];
+    c.style.setProperty('--c', color);
+    const r = c.querySelector('rect').getBoundingClientRect();
+    return { el: c, r, color, label: (c.querySelector('.cluster-label') || c).textContent.trim(), area: r.width * r.height, count: 0 };
+  });
+  // Each piece with the colour of the smallest layer containing it
+  const nodes = [...s.querySelectorAll('g.node')].map(n => {
+    const r = n.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const home = boxes.filter(b => cx > b.r.left && cx < b.r.right && cy > b.r.top && cy < b.r.bottom).sort((a, b) => a.area - b.area)[0];
+    if (home) home.count++;
+    const color = home ? home.color : v('--dim');
+    n.style.setProperty('--c', color);
+    const label = n.textContent.trim().replace(/\s+/g, ' ');
+    return { el: n, r, cx, cy, color, id: (n.id.match(/^flowchart-(.+)-\d+$/) || [])[1], name: norm(label), label };
+  });
+  const byId = new Map(nodes.filter(n => n.id).map(n => [n.id, n]));
+  // The arrows: from which piece to which. By their id (L_from_to_n); if that doesn't fit, by where they start and end.
+  const near = (px, py) => {
+    let best = null, dist = 1e9;
+    for (const n of nodes) {
+      const dx = Math.max(n.r.left - px, 0, px - n.r.right), dy = Math.max(n.r.top - py, 0, py - n.r.bottom), dd = dx * dx + dy * dy;
+      if (dd < dist) { dist = dd; best = n; }
+    }
+    return best;
+  };
+  const ends = p => {
+    const m = p.id.match(/^L_(.+)_\d+$/);
+    if (m) { const parts = m[1].split('_');
+      for (let i = 1; i < parts.length; i++) { const a = byId.get(parts.slice(0, i).join('_')), b = byId.get(parts.slice(i).join('_')); if (a && b) return [a, b]; } }
+    const pt = q => { const o = s.createSVGPoint(); o.x = q.x; o.y = q.y; return o.matrixTransform(p.getScreenCTM()); };
+    const a = pt(p.getPointAtLength(0)), b = pt(p.getPointAtLength(p.getTotalLength()));
+    return [near(a.x, a.y), near(b.x, b.y)];
+  };
+  const paths = [...s.querySelectorAll('path.flowchart-link')], labels = [...s.querySelectorAll('g.edgeLabel')];
+  const edges = paths.map((p, i) => { const [from, to] = ends(p);
+    return { el: p, len: p.getTotalLength(), from, to, label: labels.length === paths.length ? labels[i] : null }; });
+
+  // The components in BooSight's panel: which one each is in the drawing (the most similar name)
+  const words = t => new Set(t.split(' ').filter(w => w.length > 2));
+  const compNode = components.map(name => {
+    const c = norm(name); if (!c) return null;
+    let best = null, score = 0;
+    for (const n of nodes) {
+      let sc = n.name === c ? 3 : (n.name.includes(c) || c.includes(n.name)) ? 2 : 0;
+      if (!sc) { const a = words(c), b = words(n.name); let k = 0; a.forEach(w => b.has(w) && k++); sc = a.size && k / a.size >= 0.5 ? k / a.size : 0; }
+      if (sc > score) { score = sc; best = n; }
+    }
+    return best;
+  });
+  for (const n of nodes) {
+    n.comp = compNode.indexOf(n);
+    n.el.addEventListener('pointerenter', () => { if (!dragging) light(n, false); });
+    n.el.addEventListener('pointerleave', () => { if (!dragging) light(picked, false); });
+    n.el.addEventListener('click', e => { if (moved) return; e.stopPropagation(); pick(n); });
+  }
+
+  // Legend: each layer with how many pieces it has; clicking it centres it
+  const legend = document.getElementById('legend');
+  for (const b of boxes) {
+    if (!b.label) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.style.setProperty('--c', b.color);
+    const dot = document.createElement('i'), n = document.createElement('small');
+    n.textContent = b.count;
+    btn.append(dot, b.label, n);
+    btn.addEventListener('click', () => frame(b.el.querySelector('rect').getBoundingClientRect(), 1.6));
+    legend.append(btn);
+  }
+  return { s, boxes, nodes, edges, compNode, colors: compNode.map(n => n ? n.color : null) };
+}
+
+// ── Focus a piece: itself, its arrows (flowing where they go) and its neighbours ──
+let picked = null;
+function light(n) {
+  const s = graph.s;
+  s.querySelectorAll('.on, .main').forEach(e => e.classList.remove('on', 'main'));
+  s.classList.toggle('focus', !!n);
+  if (!n) return;
+  n.el.classList.add('on', 'main');
+  for (const e of graph.edges) if (e.from === n || e.to === n) {
+    e.el.classList.add('on'); if (e.label) e.label.classList.add('on');
+    (e.from === n ? e.to : e.from)?.el.classList.add('on');
+  }
+}
+function pick(n, center) {
+  picked = n; light(n);
+  if (n && center) frame(n.el.getBoundingClientRect(), Math.max(scale, 1.1));
+  const links = [];
+  if (n) for (const edge of graph.edges) {
+    const incoming = edge.to === n;
+    const other = incoming ? edge.from : edge.from === n ? edge.to : null;
+    if (!other || other === n) continue;
+    const index = graph.nodes.indexOf(other);
+    if (!links.some(l => l.index === index && l.incoming === incoming))
+      links.push({ index, incoming, label: components[other.comp] || other.label });
+  }
+  tell({ type: 'picked', component: n ? n.comp : -1, name: n ? components[n.comp] || n.label : '', links });
+}
+function explore(index) {
+  if (!graph) return;
+  if (index === -1) { pick(null); glide(); fit(); return; }
+  if (index === undefined) {
+    const counts = new Map(graph.nodes.map(n => [n, 0]));
+    for (const {from, to} of graph.edges) for (const node of [from, to])
+      if (counts.has(node)) counts.set(node, counts.get(node) + 1);
+    const hub = graph.nodes.reduce((a,b) => !a || counts.get(b) > counts.get(a) ? b : a, null);
+    if (hub) pick(hub, true);
+  } else if (graph.nodes[index]) pick(graph.nodes[index], true);
+}
+// From BooSight's panel: hover a component (peek) or pick it (select)
+function peek(i) { if (!graph) return; light(i >= 0 && graph.compNode[i] ? graph.compNode[i] : picked); }
+function select(i) { if (!graph) return; pick(i >= 0 ? graph.compNode[i] : null, true); }
+
+// ── The entrance (once): layers, pieces top to bottom and the arrows drawing themselves ──
+function reveal(s) {
+  const ease = 'cubic-bezier(0.23, 1, 0.32, 1)';
+  for (const b of graph.boxes) b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: ease, fill: 'backwards' });
+  const order = [...graph.nodes].sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+  order.forEach((n, i) => n.el.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }],
+    { duration: 340, delay: 80 + Math.min(i * 32, 480), easing: ease, fill: 'backwards' }));
+  const start = 200 + Math.min(order.length * 32, 480);
+  for (const e of graph.edges) {
+    const tip = e.el.getAttribute('marker-end'); // the arrowhead, when the line finishes (otherwise it shows too early)
+    e.el.style.strokeDasharray = e.len + ' ' + e.len;
+    if (tip) e.el.removeAttribute('marker-end');
+    const a = e.el.animate([{ strokeDashoffset: e.len }, { strokeDashoffset: 0 }], { duration: 560, delay: start, easing: ease, fill: 'backwards' });
+    a.onfinish = () => { e.el.style.strokeDasharray = ''; if (tip) e.el.setAttribute('marker-end', tip); };
+  }
+  for (const l of s.querySelectorAll('g.edgeLabel'))
+    l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: start + 380, easing: ease, fill: 'backwards' });
+}
+
+// ── Drag, wheel, double click; a click on empty space releases the picked piece ──
+let drag = null, dragging = false, moved = false;
+const ui = e => e.target.closest('.float');
+wrap.addEventListener('pointerdown', e => { if (ui(e) || e.button !== 0) return; drag = { px: e.clientX, py: e.clientY, x, y }; moved = false; });
+wrap.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+  if (!dragging && dx * dx + dy * dy < 16) return; // a shaky click isn't a drag
+  if (!dragging) { dragging = moved = true; wrap.setPointerCapture(e.pointerId); wrap.classList.add('dragging'); gone(); }
+  viewMode = 'manual'; x = drag.x + dx; y = drag.y + dy; apply();
+});
+const stop = () => { drag = null; dragging = false; wrap.classList.remove('dragging'); };
+wrap.addEventListener('pointerup', stop); wrap.addEventListener('pointercancel', stop);
+wrap.addEventListener('click', e => { if (!moved && !ui(e) && !e.target.closest('g.node') && picked) pick(null); });
+wrap.addEventListener('wheel', e => { e.preventDefault(); gone();
+  const r = wrap.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+wrap.addEventListener('dblclick', e => { if (ui(e)) return; const r = wrap.getBoundingClientRect(); glide(); zoomAt(1.8, e.clientX - r.left, e.clientY - r.top); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && picked) pick(null); });
+addEventListener('resize', () => {
+  if (!graph || !wrap.clientWidth || wrap.clientHeight <= 140) return;
+  if (viewMode !== 'manual') return fit(viewMode === 'initial' ? 0.9 : 0);
+  x += (wrap.clientWidth - lastWidth) / 2;
+  y += (wrap.clientHeight - lastHeight) / 2;
+  apply();
+});
+// The hint goes away as soon as you've used it
+const hint = document.getElementById('hint');
+function gone() { hint.classList.add('gone'); }
+</script>
+</body>
+</html>

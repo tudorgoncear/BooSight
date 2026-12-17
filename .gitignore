@@ -1,0 +1,59 @@
+# BooSight on GitHub: the app's code and what's needed to build it, run it and contribute.
+# Stays on the maintainer's PC: build and publish scripts, the installer, the website, privado/, internal docs and all build output.
+# It's an allow-list: everything is ignored, then only what's below is let in.
+
+/*
+!/.gitignore
+
+# ── License and contribution rules ──
+!/LICENSE
+!/NOTICE
+!/README.md
+!/CONTRIBUTING.md
+!/CLA.md
+!/CONTRIBUTORS.md
+!/TRADEMARK.md
+!/DESIGN.md
+!/PRODUCT.md
+!/THIRD-PARTY-NOTICES.md
+!/Licenses/
+!/.github/
+# Contributor agreement signatures: the CLA bot commits them; they must survive any fresh push.
+!/signatures/
+
+# ── The app ──
+!/BooSight.csproj
+!/Program.cs
+!/App.xaml
+!/App.xaml.cs
+!/MainWindow.xaml
+!/MainWindow.xaml.cs
+!/MainWindow.Palette.cs
+!/Ai/
+!/Assets/
+!/Controls/
+!/Converters/
+!/Extensibility/
+!/Models/
+!/Server/
+!/Services/
+!/Themes/
+!/ViewModels/
+!/Views/
+!/Workspace/
+
+# ── Inside those folders, never build output or local files ──
+bin/
+obj/
+.vs/
+*.user
+*_wpftmp.csproj
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+secrets.json

@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Windows 10/11 (19041): for system notifications (Windows.UI.Notifications) -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Boo</RootNamespace>
+    <AssemblyName>BooSight</AssemblyName>
+    <Version>0.1.0</Version>
+    <!-- Own Main (Program.cs): Velopack must run before anything else (install, uninstall, update) -->
+    <StartupObject>Boo.Program</StartupObject>
+    <!-- The installer is a separate project and isn't part of this repository; publish and Releases are build output -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Installer\**;publish\**;Releases\**;privado\**;Extensibility\**</DefaultItemExcludes>
+    <!-- Public server folder where releases are uploaded.
+         BooSight checks there for a new version. Empty = no automatic updates. -->
+    <BooUpdateUrl>https://boosight.com/actualizaciones</BooUpdateUrl>
+    <ApplicationIcon>Assets\boo.ico</ApplicationIcon>
+    <!-- Startup speed. When publishing (with -r win-x64) the code is already compiled to native:
+         BooSight doesn't wait for the JIT compiler at startup. And only the languages BooSight uses (fewer files to load). -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <SatelliteResourceLanguages>es;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Loc.T("English text") throughout the code -->
+    <Using Include="Boo.Services.Loc" Alias="Loc" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract with extensions (the paid plans ship as an extension, in a private repository) -->
+    <ProjectReference Include="Extensibility\BooSight.Extensibility.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Embedded Kestrel to expose the MCP server inside the WPF app -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EasyWindowsTerminalControl" Version="1.0.38" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Installer (Setup.exe) and automatic updates -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <!-- Code editor with syntax colours -->
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <!-- Line-by-line diffs of the AI's changes -->
+    <PackageReference Include="DiffPlex" Version="1.9.0" />
+    <!-- AI answers in Markdown (headings, lists, tables, code) -->
+    <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Window and header icon -->
+    <Resource Include="Assets\boo.ico" />
+    <Resource Include="Assets\boo-64.png" />
+    <!-- Template and fonts for the AI file -->
+    <EmbeddedResource Include="Assets\ai-guide.template.html" />
+    <EmbeddedResource Include="Assets\ai-guide.fonts.css" />
+    <!-- Spanish interface texts (English → Spanish). Services/Loc.cs -->
+    <EmbeddedResource Include="Assets\i18n\es.json" LogicalName="BooSight.i18n.es.json" />
+    <!-- Catalogue of local models, in case there's no internet (the live one is at boosight.com/modelos.json) -->
+    <EmbeddedResource Include="Assets\modelos.json" LogicalName="BooSight.modelos.json" />
+    <!-- The architecture diagram page (Workspace/ArchitectureWindow) -->
+    <EmbeddedResource Include="Assets\architecture.html" LogicalName="BooSight.architecture.html" />
+    <None Include="Assets\boo.svg" />
+    <!-- OFL fonts: Fredoka (headings) and Nunito (interface). Licences in Assets/Fonts/OFL-*.txt -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\OFL-*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The licences travel with the app (installer and updates): BooSight's own and those of what it's built on -->
+    <None Include="LICENSE;NOTICE;THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="Licenses\*.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The update address is baked into BooSight.exe (Services/Updater.cs reads it) -->
+    <AssemblyMetadata Include="BooUpdateUrl" Value="$(BooUpdateUrl)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.Razor.Compiler" HintPath="$(MSBuildSDKsPath)/Microsoft.NET.Sdk.Razor/source-generators/Microsoft.CodeAnalysis.Razor.Compiler.dll" />
+    <Reference Include="Microsoft.AspNetCore.Razor.Utilities.Shared" HintPath="$(MSBuildSDKsPath)/Microsoft.NET.Sdk.Razor/source-generators/Microsoft.AspNetCore.Razor.Utilities.Shared.dll" />
+  </ItemGroup>
+</Project>

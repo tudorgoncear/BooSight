@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "nota": "Catálogo de modelos locales que recomienda BooSight. BooSight lee https://boosight.com/modelos.json (este mismo archivo, en la web) y, si no hay internet, el que lleva dentro. memoriaGB = lo que ocupa cargado, con unos 8 k de contexto. calidad: 1 (flojo) a 5 (lo mejor que cabe en un PC). herramientas: si sabe usar herramientas (sin eso no puede leer ni editar archivos desde BooSight). moe: solo usa una parte del modelo cada vez, así que va aceptable aunque no quepa entero en la gráfica.",
+  "modelos": [
+    {
+      "id": "qwen2.5-coder:3b",
+      "nombre": "Qwen2.5 Coder 3B",
+      "de": "Alibaba",
+      "descargaGB": 1.9,
+      "memoriaGB": 3.0,
+      "calidad": 1,
+      "herramientas": true,
+      "es": "Muy ligero. Para preguntas y cambios pequeños en equipos modestos.",
+      "en": "Very light. For questions and small changes on modest machines."
+    },
+    {
+      "id": "qwen3:4b",
+      "nombre": "Qwen3 4B",
+      "de": "Alibaba",
+      "descargaGB": 2.5,
+      "memoriaGB": 3.8,
+      "calidad": 2,
+      "herramientas": true,
+      "es": "Pequeño pero razona bien. Una buena opción sin tarjeta gráfica.",
+      "en": "Small but reasons well. A good choice without a graphics card."
+    },
+    {
+      "id": "qwen2.5-coder:7b",
+      "nombre": "Qwen2.5 Coder 7B",
+      "de": "Alibaba",
+      "descargaGB": 4.7,
+      "memoriaGB": 6.5,
+      "calidad": 3,
+      "herramientas": true,
+      "es": "Especializado en código. Rápido con una gráfica de 8 GB.",
+      "en": "Specialised in code. Fast with an 8 GB graphics card."
+    },
+    {
+      "id": "qwen3:8b",
+      "nombre": "Qwen3 8B",
+      "de": "Alibaba",
+      "descargaGB": 5.2,
+      "memoriaGB": 7.0,
+      "calidad": 3,
+      "herramientas": true,
+      "es": "Equilibrado: programa y explica bien. Rápido con una gráfica de 8 GB.",
+      "en": "Balanced: codes and explains well. Fast with an 8 GB graphics card."
+    },
+    {
+      "id": "qwen2.5-coder:14b",
+      "nombre": "Qwen2.5 Coder 14B",
+      "de": "Alibaba",
+      "descargaGB": 9.0,
+      "memoriaGB": 11.5,
+      "calidad": 4,
+      "herramientas": true,
+      "es": "Código de bastante calidad. Pide una gráfica de 12 GB o más.",
+      "en": "Fairly good code. Needs a 12 GB graphics card or more."
+    },
+    {
+      "id": "qwen3:14b",
+      "nombre": "Qwen3 14B",
+      "de": "Alibaba",
+      "descargaGB": 9.3,
+      "memoriaGB": 12.0,
+      "calidad": 4,
+      "herramientas": true,
+      "es": "Razona y programa bien. Pide una gráfica de 12 GB o más.",
+      "en": "Reasons and codes well. Needs a 12 GB graphics card or more."
+    },
+    {
+      "id": "gpt-oss:20b",
+      "nombre": "gpt-oss 20B",
+      "de": "OpenAI",
+      "descargaGB": 14.0,
+      "memoriaGB": 16.0,
+      "calidad": 4,
+      "herramientas": true,
+      "es": "El modelo abierto de OpenAI. Rápido para su tamaño; va bien con 16 GB de gráfica.",
+      "en": "OpenAI's open model. Fast for its size; good with a 16 GB graphics card.",
+      "moe": true
+    },
+    {
+      "id": "devstral:24b",
+      "nombre": "Devstral 24B",
+      "de": "Mistral",
+      "descargaGB": 14.0,
+      "memoriaGB": 17.0,
+      "calidad": 5,
+      "herramientas": true,
+      "es": "Hecho para trabajar como agente en proyectos de código. Pide una gráfica de 16-24 GB.",
+      "en": "Made to work as an agent on code projects. Needs a 16-24 GB graphics card."
+    },
+    {
+      "id": "qwen3:30b",
+      "nombre": "Qwen3 30B",
+      "de": "Alibaba",
+      "descargaGB": 19.0,
+      "memoriaGB": 22.0,
+      "calidad": 4,
+      "herramientas": true,
+      "es": "Grande pero ligero de mover (solo usa una parte cada vez): aguanta bien aunque no quepa entero en la gráfica.",
+      "en": "Large but light to run (it only uses part of itself at a time): copes well even if it doesn't fit fully in the graphics card.",
+      "moe": true
+    },
+    {
+      "id": "qwen2.5-coder:32b",
+      "nombre": "Qwen2.5 Coder 32B",
+      "de": "Alibaba",
+      "descargaGB": 20.0,
+      "memoriaGB": 24.0,
+      "calidad": 5,
+      "herramientas": true,
+      "es": "De los mejores modelos de código que caben en un PC. Pide una gráfica de 24 GB.",
+      "en": "One of the best code models that fit on a PC. Needs a 24 GB graphics card."
+    }
+  ]
+}

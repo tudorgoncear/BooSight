@@ -1,0 +1,107 @@
+﻿<UserControl x:Class="Boo.Controls.ThemeChooser"
+             xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:Boo.Controls"
+             xmlns:th="clr-namespace:Boo.Themes">
+    <UserControl.Resources>
+        <!-- Theme card: 20 px; chosen = 2 px outline in the brand stroke and a "Chosen" pill -->
+        <Style x:Key="ThemeCard" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="10,12,6,24"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Grid>
+                            <ctl:SmoothBorder x:Name="b" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="2"
+                                    CornerRadius="20" Padding="12,12,12,16" Effect="{DynamicResource CardShadow}">
+                                <ContentPresenter/>
+                            </ctl:SmoothBorder>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentHoverLine}"/>
+                                <Setter TargetName="b" Property="StrokeWidth" Value="2.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Fake text bar for the thumbnail -->
+        <Style x:Key="Bar" TargetType="Rectangle">
+            <Setter Property="Height" Value="5"/>
+            <Setter Property="RadiusX" Value="2.5"/>
+            <Setter Property="RadiusY" Value="2.5"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="0,5,0,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ListBox x:Name="Options" Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource ThemeCard}"
+             SelectionChanged="Options_SelectionChanged" Padding="0" Margin="-10,0,0,0"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{loc:T 'Themes'}">
+        <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+            <DataTemplate>
+                <StackPanel Width="236">
+                    <!-- Thumbnail with the theme's real colours (ThemeManager.Scope) -->
+                    <Border th:ThemeManager.Scope="{Binding Key}" Height="148" CornerRadius="14"
+                            Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="66"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="{DynamicResource Rail}" CornerRadius="13,0,0,13">
+                                <StackPanel Margin="9,10,8,0">
+                                    <ctl:GhostView Width="30" Height="33" Mood="Listening" IsStatic="True" HorizontalAlignment="Left"/>
+                                    <Rectangle Style="{StaticResource Bar}" Width="40" Fill="{DynamicResource TextDim}" Margin="0,9,0,0"/>
+                                    <Border Background="{DynamicResource Panel2}" CornerRadius="5" Height="11" Margin="0,8,0,0"/>
+                                    <Rectangle Style="{StaticResource Bar}" Width="34" Fill="{DynamicResource TextFaint}"/>
+                                    <Rectangle Style="{StaticResource Bar}" Width="28" Fill="{DynamicResource TextFaint}"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="9,10,9,0">
+                                <Border Background="{DynamicResource Panel}" CornerRadius="8" Padding="7,6" Effect="{DynamicResource CardShadow}">
+                                    <StackPanel>
+                                        <Border Background="{DynamicResource PreviewLayerBg}" CornerRadius="5" Padding="5,0,6,1" HorizontalAlignment="Left">
+                                            <TextBlock Text="{loc:T 'Frontend'}" FontSize="8.5" FontWeight="ExtraBold" Foreground="{DynamicResource PreviewLayer}"/>
+                                        </Border>
+                                        <Rectangle Style="{StaticResource Bar}" Width="112" Fill="{DynamicResource Text}"/>
+                                        <Rectangle Style="{StaticResource Bar}" Width="74" Height="4" Fill="{DynamicResource TextDim}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{DynamicResource Accent}" CornerRadius="8" Padding="7,5,7,7" Margin="0,7,0,0">
+                                    <StackPanel>
+                                        <Rectangle Style="{StaticResource Bar}" Width="40" Fill="{DynamicResource OnAccent}" Margin="0"/>
+                                        <Rectangle Style="{StaticResource Bar}" Width="104" Height="3.5" Fill="{DynamicResource OnAccentDim}"/>
+                                        <Rectangle Style="{StaticResource Bar}" Width="88" Height="3.5" Fill="{DynamicResource OnAccentDim}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{DynamicResource Accent}" CornerRadius="7" Width="50" Height="13" HorizontalAlignment="Right" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <DockPanel Margin="2,12,0,0">
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Padding="10,2"
+                                Background="{DynamicResource Accent}" BorderBrush="{DynamicResource AccentEdge}" BorderThickness="1"
+                                Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{loc:T 'Chosen'}" FontSize="12" FontWeight="ExtraBold" Foreground="{DynamicResource OnAccent}"/>
+                        </Border>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource H3}"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource Dim}" FontSize="13" Margin="2,3,0,0"/>
+                </StackPanel>
+            </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+</UserControl>

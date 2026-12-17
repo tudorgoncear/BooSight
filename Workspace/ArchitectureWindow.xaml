@@ -1,0 +1,124 @@
+﻿<Window x:Class="Boo.Workspace.ArchitectureWindow"
+        xmlns:loc="clr-namespace:Boo.Services"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:Boo.Controls"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="{loc:T 'BooSight · Architecture diagram'}"
+        Icon="/Assets/boo.ico"
+        Width="1280" Height="820" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Bg}"
+        Foreground="{DynamicResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14">
+    <DockPanel>
+        <!-- Top: title, when it was made and actions -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Rail}" Padding="22,14" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="PanelButton" Margin="0,0,8,0" Click="TogglePanel_Click" Visibility="Collapsed"/>
+                    <Button x:Name="CopyButton" Content="{loc:T 'Copy Mermaid'}" Margin="0,0,8,0" Click="Copy_Click" Visibility="Collapsed"
+                            ToolTip="{loc:T 'The diagram in Mermaid format (shows on GitHub, GitLab, Notion…)'}"/>
+                    <Button x:Name="SaveButton" Content="{loc:T 'Save HTML…'}" Margin="0,0,8,0" Click="Save_Click" Visibility="Collapsed"
+                            ToolTip="{loc:T 'A page that opens in any browser, with the diagram, the summary and the components'}"/>
+                    <Button x:Name="AnalyzeButton" Content="{loc:T 'Analyze the project'}" Style="{StaticResource AccentButton}" Click="Analyze_Click"
+                            ToolTip="{loc:T 'Claude Code reads the project in read-only mode (it changes nothing). It takes a minute or two and uses your subscription.'}"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Text="{loc:T 'Architecture diagram'}" Style="{StaticResource H2}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    <TextBlock x:Name="WhenText" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,2,8,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Right: summary and components -->
+        <Border x:Name="SidePanel" DockPanel.Dock="Right" Width="330" Background="{DynamicResource Rail}" Visibility="Collapsed"
+                BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
+            <DockPanel>
+              <Border DockPanel.Dock="Top" Margin="14,14,14,0" Padding="12" Background="{DynamicResource Panel}"
+                      CornerRadius="16" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                <StackPanel>
+                  <DockPanel>
+                    <ctl:GhostView x:Name="Guide" Mood="Listening" Width="44" Height="48" Margin="0,0,12,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="GuideTitle" FontFamily="{StaticResource Display}" FontWeight="SemiBold" FontSize="17"
+                                 Foreground="{DynamicResource AccentText}" TextWrapping="Wrap" MaxHeight="46" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock x:Name="GuideNote" FontSize="12.5" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    </StackPanel>
+                  </DockPanel>
+                  <Button x:Name="Explore" Content="{loc:T 'Where should I start?'}" Margin="0,10,0,0" Click="Explore_Click" Style="{StaticResource AccentButton}"/>
+                  <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="Neighbours"/>
+                  </ScrollViewer>
+                </StackPanel>
+              </Border>
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20,16,18,20">
+                    <TextBlock Text="{loc:T 'Summary'}" Style="{StaticResource Caption}"/>
+                    <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="21"/>
+                    <TextBlock Text="{loc:T 'Components'}" Style="{StaticResource Caption}" Margin="0,24,0,4"/>
+                    <ItemsControl x:Name="ComponentList" Margin="-10,0,-8,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Row" CornerRadius="10" Padding="10,8" Margin="0,0,0,2" Background="Transparent" Cursor="Hand"
+                                        MouseEnter="Component_MouseEnter" MouseLeave="Component_MouseLeave" MouseLeftButtonUp="Component_Click">
+                                    <DockPanel>
+                                        <!-- Its layer's colour in the diagram (grey if not drawn) -->
+                                        <Border DockPanel.Dock="Left" Width="9" Height="9" CornerRadius="3" Margin="0,5,10,0" VerticalAlignment="Top"
+                                                Background="{Binding Color}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Description}" FontSize="12.5" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"
+                                                       Margin="0,2,0,0" LineHeight="18" Visibility="{Binding Description, Converter={StaticResource Visible}}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverWash}"/>
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Panel}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <ctl:TroubleBar DockPanel.Dock="Top" Margin="16,12,16,0"/>
+
+        <Grid>
+            <!-- The diagram (Windows' built-in browser) -->
+            <wv2:WebView2 x:Name="Web" Visibility="Collapsed"/>
+
+            <!-- No diagram yet: what it does and what it costs -->
+            <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520" Margin="30">
+                <ctl:GhostView Width="92" Height="100" Mood="Empty" HorizontalAlignment="Center"/>
+                <TextBlock Text="{loc:T 'A map of your project'}" Style="{StaticResource H1}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,18" LineHeight="21"
+                           Text="{loc:T 'Claude Code reads the project in read-only mode (it changes nothing) and BooSight draws its pieces: applications, layers, databases, external services and how they talk to each other. It takes a minute or two and uses your subscription; the result is saved so you can see it again.'}"/>
+                <Button Content="{loc:T 'Analyze the project'}" Style="{StaticResource AccentButton}" HorizontalAlignment="Center" Click="Analyze_Click"/>
+            </StackPanel>
+
+            <!-- Analysing: the ghost thinks and says what Claude is looking at -->
+            <Border x:Name="BusyOverlay" Background="{DynamicResource Bg}" Visibility="Collapsed">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560">
+                    <ctl:GhostView Width="92" Height="100" Mood="Thinking" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="BusyTitle" Text="{loc:T 'Analyzing the project…'}" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                    <TextBlock x:Name="ProgressText" Style="{StaticResource Dim}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Margin="0,8,0,0" MaxWidth="520"/>
+                    <!-- What's really happening: files read and time, or a download's bytes -->
+                    <ProgressBar x:Name="BusyBar" Width="260" Margin="0,12,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="ProgressCount" FontSize="12" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" Margin="0,8,0,18"/>
+                    <Button x:Name="BusyCancel" Content="{loc:T 'Cancel'}" HorizontalAlignment="Center" Click="Cancel_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>
